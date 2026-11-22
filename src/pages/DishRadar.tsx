@@ -616,7 +616,7 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       {/* ========================================================
           3. SLEEK SEARCH, SHUFFLE & COLLAPSIBLE FILTER TOOLBAR
       ======================================================== */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 mt-6">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 mt-6">
         <div className="bg-white border border-[#E7E2DA] rounded-3xl p-3 sm:p-4 shadow-xs space-y-3">
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Real-Time Dish Search Input with Live Character-by-Character Suggestions */}
@@ -989,7 +989,7 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       {/* ========================================================
           4. MAIN DISH COMPARISON CARDS GRID
       ======================================================== */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 mt-8">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 mt-8">
         <div className="flex items-center justify-between gap-3 mb-5">
           <div className="flex items-center gap-2">
             <h2 className="font-heading font-black text-xl sm:text-2xl text-[#1C1917]">
@@ -1032,7 +1032,7 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {filteredClusters.map((cluster) => {
               const savings = calculateCounterSavings(cluster.minPrice);
               const imageUrl = getSmartDishImage(

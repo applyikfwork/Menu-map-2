@@ -527,7 +527,7 @@ export const Search: React.FC<SearchProps> = ({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       
       {/* 1. Top Search Bar with Adjacent Filters & Tab Modes */}
       <div className="bg-white rounded-[28px] p-3 sm:p-4 border border-[#E7E2DA] shadow-xs flex flex-col md:flex-row items-center gap-3">
@@ -834,8 +834,8 @@ export const Search: React.FC<SearchProps> = ({
 
           {/* Results Loading Skeleton */}
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
-              {[1, 2, 3, 4, 5, 6].map((n) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
                 <RestaurantCardSkeleton key={n} />
               ))}
             </div>
@@ -856,7 +856,7 @@ export const Search: React.FC<SearchProps> = ({
                     <div
                       className={
                         viewMode === 'grid'
-                          ? 'grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7'
+                          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'
                           : 'space-y-4'
                       }
                     >
@@ -912,7 +912,7 @@ export const Search: React.FC<SearchProps> = ({
                   )}
 
                   {filteredItems.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                       {filteredItems.map((dish) => {
                         const rest = restaurants.find((r) => r.id === dish.restaurant_id);
                         return (
@@ -1010,7 +1010,7 @@ export const Search: React.FC<SearchProps> = ({
                             <Compass className="w-4 h-4 text-[#D8350F]" />
                             <span>Saved Cafes ({savedRestaurants.length})</span>
                           </div>
-                          <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7' : 'space-y-4'}>
+                          <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6' : 'space-y-4'}>
                             {savedRestaurants.map((restaurant) => (
                               <RestaurantCard
                                 key={restaurant.id}
@@ -1040,7 +1040,7 @@ export const Search: React.FC<SearchProps> = ({
                             <Utensils className="w-4 h-4 text-teal-600" />
                             <span>Saved Dishes ({savedItems.length})</span>
                           </div>
-                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
                             {savedItems.map((dish) => {
                               const rest = restaurants.find((r) => r.id === dish.restaurant_id);
                               return (

@@ -400,7 +400,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
   return (
     <div className="w-full bg-[#FAF8F5] text-[#1C1917] min-h-screen">
       {/* Top Header / Title */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-3">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-3">
         <div className="text-xs font-extrabold tracking-widest uppercase text-[#D8350F]">
           Explore
         </div>
@@ -811,7 +811,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
       </section>
 
       {/* Main Content: Clean Full-Width Cards Grid */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-24">
+      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-24">
         <div className="w-full">
 
 
@@ -955,10 +955,10 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
             </div>
           </div>
 
-          {/* Cards Grid: 2 Cafes Per Line */}
+          {/* Cards Grid: 4 Cafes Per Line on Large Screen */}
           {loading ? (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
-              {[...Array(6)].map((_, i) => (
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+              {[...Array(8)].map((_, i) => (
                 <div key={i} className="aspect-[16/10] bg-stone-200/60 rounded-[28px] animate-pulse" />
               ))}
             </div>
@@ -1005,7 +1005,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
               {displayedRestaurants.map((restaurant) => (
                 <RestaurantCard
                   key={restaurant.id}

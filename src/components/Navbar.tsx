@@ -40,8 +40,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
   }, []);
 
   const navLinks: { label: string; path: string; badge?: string }[] = [
-    { label: 'Nearby Restaurants', path: '/restaurants' },
-    { label: 'Popular Dishes', path: '/dishes' },
+    { label: 'Restaurants', path: '/restaurants' },
+    { label: 'Dishes', path: '/dishes' },
+    { label: 'Search', path: '/search' },
+    { label: 'Food Guide', path: '/guides' },
   ];
 
   const handleLinkClick = (path: string) => {
@@ -85,8 +87,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
               const isActive =
                 (link.path === '/restaurants' && (currentPath === '/restaurants' || currentPath.startsWith('/restaurant/'))) ||
                 (link.path === '/dishes' && (currentPath === '/dishes' || currentPath === '/dish-radar' || currentPath === '/cravings' || currentPath.startsWith('/food/') || currentPath.startsWith('/dish/'))) ||
-                (link.path === '/guides' && (currentPath === '/guides' || currentPath.startsWith('/guides/') || currentPath === '/food-guides' || currentPath.startsWith('/food-guides/'))) ||
-                (link.path === '/bookmarks' && currentPath === '/bookmarks');
+                (link.path === '/search' && (currentPath === '/search' || currentPath.startsWith('/search'))) ||
+                (link.path === '/guides' && (currentPath === '/guides' || currentPath.startsWith('/guides/') || currentPath === '/food-guides' || currentPath.startsWith('/food-guides/')));
 
               return (
                 <a

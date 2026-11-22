@@ -487,10 +487,10 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           </div>
         </div>
 
-        {/* Restaurant Cards Grid: 2 Cafes Per Line */}
+        {/* Restaurant Cards Grid: 4 Cafes Per Line on Large Screen */}
         {loading && areaRestaurants.length === 0 ? (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
-            {[...Array(6)].map((_, i) => (
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[...Array(8)].map((_, i) => (
               <div
                 key={i}
                 className="h-80 rounded-3xl bg-stone-100 animate-pulse border border-[#E7E2DA]"
@@ -498,7 +498,7 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
             ))}
           </div>
         ) : areaRestaurants.length > 0 ? (
-          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {areaRestaurants.slice(0, 8).map((restaurant) => {
               const userDist = userCoords
                 ? calculateDistanceKm(userCoords.latitude, userCoords.longitude, restaurant.latitude, restaurant.longitude)
@@ -569,8 +569,8 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           </button>
         </div>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-          {activeLocationDishes.slice(0, 6).map((dish) => (
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          {activeLocationDishes.slice(0, 8).map((dish) => (
             <div
               key={dish.id}
               onClick={() => {
