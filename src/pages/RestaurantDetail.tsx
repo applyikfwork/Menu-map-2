@@ -70,13 +70,8 @@ import {
   getNearestMetroStation,
   GeoCoordinates
 } from '../lib/location';
-import { RestaurantSuperWidgets } from '../components/restaurant/RestaurantSuperWidgets';
-import { HonestBillBox } from '../components/restaurant/HonestBillBox';
-import { CounterPulseTicker } from '../components/restaurant/CounterPulseTicker';
 import { TopPicksSpotlight } from '../components/restaurant/TopPicksSpotlight';
 import { UpsellPairingPrompt } from '../components/restaurant/UpsellPairingPrompt';
-import { NeighborStealBanner } from '../components/restaurant/NeighborStealBanner';
-import { SmartReviewShield } from '../components/restaurant/SmartReviewShield';
 import { getSmartDishImage } from '../lib/dishImageRegistry';
 import { StickyCategoryBar } from '../components/restaurant/StickyCategoryBar';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
@@ -85,16 +80,6 @@ const RestaurantQrModal = lazyWithRetry(
   () => import('../components/RestaurantQrModal'),
   'RestaurantQrModal',
   'RestaurantQrModal'
-);
-const DishRouletteModal = lazyWithRetry(
-  () => import('../components/interactive/DishRouletteModal'),
-  'DishRouletteModal',
-  'DishRouletteModal'
-);
-const TablePerkWheelModal = lazyWithRetry(
-  () => import('../components/interactive/TablePerkWheelModal'),
-  'TablePerkWheelModal',
-  'TablePerkWheelModal'
 );
 const TableReservationModal = lazyWithRetry(
   () => import('../components/TableReservationModal'),
@@ -215,13 +200,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
   const [tableNumber, setTableNumber] = useState<string | null>(null);
   const [isTableDineIn, setIsTableDineIn] = useState<boolean>(false);
   const [tablePerk, setTablePerk] = useState<string | null>(null);
-  const [showTablePerkWheel, setShowTablePerkWheel] = useState(false);
-  const [showDishRoulette, setShowDishRoulette] = useState(false);
-  const [activeMainTab, setActiveMainTab] = useState<'menu' | 'table_perks' | 'gallery' | 'intel' | 'reviews'>('menu');
   const [selectedDishPreview, setSelectedDishPreview] = useState<MenuItem | null>(null);
-
-  // Guarantee clear separation: When outside the restaurant, table_perks tab is never active
-  const effectiveMainTab = (!isTableDineIn && activeMainTab === 'table_perks') ? 'menu' : activeMainTab;
   const [qrConfig, setQrConfig] = useState<RestaurantQrConfig>(() =>
     getRestaurantQrConfig(restaurant?.id || '', restaurant?.whatsapp_number || restaurant?.phone)
   );
@@ -268,12 +247,6 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
     if (tbl) {
       setTableNumber(tbl);
       setIsTableDineIn(true);
-      // Auto-prompt table luck wheel on table scan if perk not yet spun
-      const sessionKey = `perk_prompted_${tbl}`;
-      if (!sessionStorage.getItem(sessionKey)) {
-        sessionStorage.setItem(sessionKey, 'true');
-        setTimeout(() => setShowTablePerkWheel(true), 700);
-      }
     } else if (mode === 'dine_in' || mode === 'true') {
       setIsTableDineIn(true);
     }
@@ -731,7 +704,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
           <div className="absolute bottom-4 right-4 sm:right-6 pointer-events-auto">
             <button
               type="button"
-              onClick={() => setActiveMainTab('gallery')}
+              onClick={() => setShowPhysicalMenuModal(true)}
               className="px-3.5 py-1.5 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 transition-all cursor-pointer shadow-md"
               title="View Photo Gallery & Paper Menu"
             >
@@ -979,304 +952,11 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       </section>
 
       {/* ========================================================
-          1.2. GAMIFIED TABLE SESSION BANNER (WHEN DINE-IN / ?table=X)
+          2. ALIGNED VERIFIED MENU SECTION & ORDER TRAY
       ======================================================== */}
-      {isTableDineIn && (
-        <section className="max-w-[1280px] mx-auto mt-6 px-4 sm:px-8 relative z-20">
-          <div className="bg-gradient-to-r from-stone-900 via-[#1C1917] to-stone-900 border-2 border-amber-400/80 rounded-[32px] p-5 sm:p-6 text-white shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-            <div className="space-y-2">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className="px-3 py-1 rounded-full bg-amber-400 text-stone-950 font-black text-xs uppercase tracking-wider flex items-center gap-1.5 shadow-sm">
-                  <span>🍽️</span>
-                  <span>Table #{tableNumber || 'Dine-In'} VIP Session</span>
-                </span>
-                {tablePerk ? (
-                  <span className="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-extrabold text-xs flex items-center gap-1">
-                    <span>🎉</span>
-                    <span>Perk: {tablePerk}</span>
-                  </span>
-                ) : (
-                  <span className="px-3 py-1 rounded-full bg-rose-500/20 border border-rose-400 text-rose-300 font-bold text-xs animate-pulse">
-                    Wheel Spin Available
-                  </span>
-                )}
-                {/* 1-Tap Cafe Wi-Fi Info */}
-                {qrConfig.wifiSsid && (
-                  <div className="flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/10 border border-white/15 text-xs text-stone-200">
-                    <Wifi className="w-3.5 h-3.5 text-cyan-400 shrink-0" />
-                    <span>Wi-Fi: <strong className="text-white">{qrConfig.wifiSsid}</strong></span>
-                    {qrConfig.wifiPassword && (
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard.writeText(qrConfig.wifiPassword || '');
-                          showToast(`Copied Wi-Fi password: "${qrConfig.wifiPassword}"`, 'success');
-                        }}
-                        className="ml-1 text-[11px] font-mono font-bold text-amber-300 hover:text-white flex items-center gap-0.5 cursor-pointer underline"
-                        title="Copy Wi-Fi Password"
-                      >
-                        <span>({qrConfig.wifiPassword})</span>
-                        <Copy className="w-3 h-3" />
-                      </button>
-                    )}
-                  </div>
-                )}
-              </div>
-              <h3 className="font-heading text-lg sm:text-xl font-black text-amber-200">
-                Welcome to {restaurant.name}! Dine-In VIP Perks & Facilities Active
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-300 max-w-2xl leading-relaxed">
-                Order directly to your table via WhatsApp with zero commission markup. Use the instant buzzers below to alert staff directly to Table #{tableNumber || 'our table'}.
-              </p>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-2.5 w-full md:w-auto">
-              <button
-                type="button"
-                onClick={() => setShowTablePerkWheel(true)}
-                className="btn flex-1 md:flex-none bg-gradient-to-r from-amber-400 to-orange-400 hover:from-amber-500 hover:to-orange-500 text-stone-950 font-black text-xs px-4 py-3 rounded-2xl shadow-md flex items-center justify-center gap-1.5 cursor-pointer active:scale-95"
-              >
-                <Gift className="w-4 h-4" />
-                <span>{tablePerk ? 'View Unlocked Perk' : 'Spin Table Wheel 🎡'}</span>
-              </button>
-
-              {/* Table Buzzers */}
-              <div className="flex items-center gap-1.5 flex-wrap">
-                <button
-                  type="button"
-                  onClick={() => {
-                    const rawPhone = qrConfig.buzzerPhone || restaurant.whatsapp_number || restaurant.phone;
-                    if (rawPhone) {
-                      const phone = rawPhone.replace(/[^0-9]/g, '');
-                      window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`🛎️ [TABLE #${tableNumber || 'Dine-In'}] Call Waiter: Hello ${restaurant.name}, please send someone to assist our table.`)}`, '_blank');
-                    } else {
-                      showToast('Cafe staff notified on counter buzzer.', 'info');
-                    }
-                  }}
-                  className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-100 text-xs font-bold border border-white/15 flex items-center gap-1.5 transition-all cursor-pointer"
-                  title="Call Waiter to Table"
-                >
-                  <Bell className="w-3.5 h-3.5 text-amber-400" />
-                  <span>Call Waiter</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const rawPhone = qrConfig.buzzerPhone || restaurant.whatsapp_number || restaurant.phone;
-                    if (rawPhone) {
-                      const phone = rawPhone.replace(/[^0-9]/g, '');
-                      window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`💧 [TABLE #${tableNumber || 'Dine-In'}] Extra Water: Hello ${restaurant.name}, please bring fresh drinking water to Table #${tableNumber || 'our table'}.`)}`, '_blank');
-                    } else {
-                      showToast('Water request sent to counter.', 'info');
-                    }
-                  }}
-                  className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-100 text-xs font-bold border border-white/15 flex items-center gap-1.5 transition-all cursor-pointer"
-                  title="Request Drinking Water"
-                >
-                  <Droplets className="w-3.5 h-3.5 text-cyan-400" />
-                  <span>Water</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const rawPhone = qrConfig.buzzerPhone || restaurant.whatsapp_number || restaurant.phone;
-                    if (rawPhone) {
-                      const phone = rawPhone.replace(/[^0-9]/g, '');
-                      window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`🧾 [TABLE #${tableNumber || 'Dine-In'}] Request Bill: Hello ${restaurant.name}, please prepare and bring the bill for Table #${tableNumber || 'our table'}.${tablePerk ? ` (Applied Perk: ${tablePerk})` : ''}`)}`, '_blank');
-                    } else {
-                      showToast('Bill request sent to counter.', 'info');
-                    }
-                  }}
-                  className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-100 text-xs font-bold border border-white/15 flex items-center gap-1.5 transition-all cursor-pointer"
-                  title="Request Table Bill"
-                >
-                  <Receipt className="w-3.5 h-3.5 text-emerald-400" />
-                  <span>Bill</span>
-                </button>
-
-                <button
-                  type="button"
-                  onClick={() => {
-                    const rawPhone = qrConfig.buzzerPhone || restaurant.whatsapp_number || restaurant.phone;
-                    if (rawPhone) {
-                      const phone = rawPhone.replace(/[^0-9]/g, '');
-                      window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`🍴 [TABLE #${tableNumber || 'Dine-In'}] Extra Cutlery: Hello ${restaurant.name}, please send extra spoons, forks, and tissues to Table #${tableNumber || 'our table'}.`)}`, '_blank');
-                    } else {
-                      showToast('Cutlery request sent to counter.', 'info');
-                    }
-                  }}
-                  className="px-3 py-2.5 rounded-xl bg-white/10 hover:bg-white/20 text-stone-100 text-xs font-bold border border-white/15 flex items-center gap-1.5 transition-all cursor-pointer"
-                  title="Request Extra Cutlery"
-                >
-                  <Utensils className="w-3.5 h-3.5 text-purple-400" />
-                  <span>Cutlery</span>
-                </button>
-              </div>
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ========================================================
-          1.3. PROMINENT LIVE OWNER ANNOUNCEMENT BULLETIN
-      ======================================================== */}
-      {activeAnnouncement && (
-        <section className="max-w-[1280px] mx-auto mt-6 px-4 sm:px-8 relative z-20">
-          <div className="rounded-[32px] bg-gradient-to-r from-amber-500/15 via-orange-500/10 to-rose-500/15 border-2 border-amber-400/80 p-5 sm:p-7 shadow-lg flex flex-col md:flex-row items-start md:items-center justify-between gap-5 relative overflow-hidden backdrop-blur-xs">
-            <div
-              aria-hidden="true"
-              className="absolute -right-16 -top-16 w-60 h-60 rounded-full bg-[radial-gradient(circle,rgba(245,158,11,0.25),transparent_70%)] pointer-events-none"
-            />
-            <div className="space-y-2 relative z-10 max-w-3xl">
-              <div className="flex flex-wrap items-center gap-2.5">
-                <span className="flex h-3 w-3 relative">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-500 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-3 w-3 bg-rose-600"></span>
-                </span>
-                <span className="px-3 py-1 rounded-full bg-gradient-to-r from-rose-600 to-orange-600 text-white font-black text-xs uppercase tracking-wider shadow-xs flex items-center gap-1.5">
-                  <Flame className="w-3.5 h-3.5" />
-                  <span>{activeAnnouncement.badge}</span>
-                </span>
-                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-white/80 border border-amber-300 text-xs font-black text-amber-950">
-                  <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>Official Notice from Restaurant Owner</span>
-                </span>
-              </div>
-              <h3 className="font-heading font-black text-xl sm:text-2xl text-stone-900 leading-tight">
-                {activeAnnouncement.title}
-              </h3>
-              <p className="text-xs sm:text-sm text-stone-800 leading-relaxed font-medium">
-                {activeAnnouncement.message}
-              </p>
-            </div>
-
-            <div className="relative z-10 shrink-0 flex flex-wrap items-center gap-3">
-              {activeAnnouncement.action_label ? (
-                <a
-                  href={
-                    activeAnnouncement.action_url?.startsWith('http')
-                      ? activeAnnouncement.action_url
-                      : `https://wa.me/${(restaurant?.whatsapp_number || restaurant?.phone || '919876543210').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${restaurant?.name}, I am inquiring about your announcement: "${activeAnnouncement.title}" on Menu Maps.`)}`
-                  }
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn bg-[#D8350F] hover:bg-[#FF5A36] text-white px-6 py-3.5 rounded-2xl font-black text-xs sm:text-sm shadow-md flex items-center gap-2 cursor-pointer transition-all hover:scale-105"
-                >
-                  <span>{activeAnnouncement.action_label}</span>
-                  <ExternalLink className="w-4 h-4" />
-                </a>
-              ) : (
-                <a
-                  href={`https://wa.me/${(restaurant?.whatsapp_number || restaurant?.phone || '919876543210').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${restaurant?.name}, I saw your announcement on Menu Maps: "${activeAnnouncement.title}". Could you share more details?`)}`}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="btn bg-white hover:bg-stone-50 text-stone-900 border border-amber-300 px-5 py-3 rounded-2xl font-black text-xs shadow-xs flex items-center gap-2 cursor-pointer"
-                >
-                  <span>Inquire via WhatsApp</span>
-                  <ExternalLink className="w-4 h-4 text-stone-500" />
-                </a>
-              )}
-            </div>
-          </div>
-        </section>
-      )}
-
-      {/* ========================================================
-          1.4. MASTER TABBED NAVIGATION (SEPARATED FOR OUTSIDE VS IN-RESTAURANT)
-      ======================================================== */}
-      <section className="max-w-[1280px] mx-auto mt-6 px-4 sm:px-8 relative z-20">
-        <div className="bg-white border border-[#E7E2DA] rounded-[24px] p-2 shadow-xs flex items-center gap-2 overflow-x-auto no-scrollbar">
-          <button
-            type="button"
-            onClick={() => setActiveMainTab('menu')}
-            className={`px-4 sm:px-6 py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-              effectiveMainTab === 'menu'
-                ? 'bg-[#1C1917] text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-            }`}
-          >
-            <span>🍽️</span>
-            <span>{isTableDineIn ? `Table #${tableNumber || '1'} Menu` : 'Digital Menu'} ({menuItems.length})</span>
-          </button>
-
-          {/* In-Restaurant Only Tab: Table Facilities & Buzzers */}
-          {isTableDineIn && (
-            <button
-              type="button"
-              onClick={() => setActiveMainTab('table_perks')}
-              className={`px-4 sm:px-6 py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-                effectiveMainTab === 'table_perks'
-                  ? 'bg-[#1C1917] text-white shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-              }`}
-            >
-              <span>🎡</span>
-              <span>Table Facilities & Buzzers</span>
-              {tablePerk ? (
-                <span className="w-2 h-2 rounded-full bg-emerald-500 animate-ping" />
-              ) : (
-                <span className="px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-900 text-[10px] font-bold">VIP</span>
-              )}
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setActiveMainTab('gallery')}
-            className={`px-4 sm:px-6 py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-              effectiveMainTab === 'gallery'
-                ? 'bg-[#1C1917] text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-            }`}
-          >
-            <span>📸</span>
-            <span>Photos & Flipbook ({galleryImages.length})</span>
-          </button>
-
-          {/* Outside Discovery Only Tab: Honest Bill & Intel */}
-          {!isTableDineIn && (
-            <button
-              type="button"
-              onClick={() => setActiveMainTab('intel')}
-              className={`px-4 sm:px-6 py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-                effectiveMainTab === 'intel'
-                  ? 'bg-[#1C1917] text-white shadow-sm'
-                  : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-              }`}
-            >
-              <span>ℹ️</span>
-              <span>Honest Bill & Intel</span>
-            </button>
-          )}
-
-          <button
-            type="button"
-            onClick={() => setActiveMainTab('reviews')}
-            className={`px-4 sm:px-6 py-3 rounded-2xl text-xs sm:text-sm font-black flex items-center gap-2 whitespace-nowrap transition-all cursor-pointer ${
-              effectiveMainTab === 'reviews'
-                ? 'bg-[#1C1917] text-white shadow-sm'
-                : 'text-stone-600 hover:text-stone-900 hover:bg-stone-100'
-            }`}
-          >
-            <span>⭐</span>
-            <span>{isTableDineIn ? 'Dine-In Reviews' : 'Diner Reviews'} ({reviews.length || restaurant.rating_count || 120})</span>
-          </button>
-        </div>
-      </section>
-
-      {/* ========================================================
-          3. MAIN BODY (TABBED CONTENT + WHATSAPP CART SIDEBAR)
-      ======================================================== */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-24 flex flex-col lg:flex-row gap-10 items-start">
-        {/* Left Column: Tabbed Content */}
-        <div className="flex-1 min-w-0 w-full">
-
-          {/* ==========================================
-              TAB 1: DIGITAL MENU
-          ========================================== */}
-          {effectiveMainTab === 'menu' && (
+      <section id="menu" className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-24 flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
+        {/* Left Column: Aligned Menu Section */}
+        <div className="flex-1 min-w-0 w-full space-y-6">
             <div className="space-y-6">
               {/* Owner Announcement Capsule */}
               {activeAnnouncement && (
@@ -1355,17 +1035,6 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                     className="flex-1 bg-transparent text-xs sm:text-sm text-[#1C1917] outline-none placeholder:text-stone-400"
                   />
                 </div>
-
-                {/* Bite Roulette Button */}
-                <button
-                  type="button"
-                  onClick={() => setShowDishRoulette(true)}
-                  className="px-3.5 sm:px-4 min-h-[44px] sm:min-h-[46px] rounded-2xl bg-gradient-to-r from-amber-500 to-rose-500 hover:from-amber-600 hover:to-rose-600 text-white font-extrabold text-xs flex items-center gap-1.5 shadow-sm active:scale-95 cursor-pointer"
-                  title="Can't decide? Let Bite Roulette pick a dish for you"
-                >
-                  <Dices className="w-4 h-4" />
-                  <span>Pick For Me 🎲</span>
-                </button>
 
                 <div className="flex flex-wrap gap-1.5 sm:gap-2">
                   <button
@@ -1618,450 +1287,147 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                   </div>
                 )}
               </div>
-            </div>
-          )}
 
-          {/* ==========================================
-              TAB 2: TABLE PERKS & BUZZER SUITE
-          ========================================== */}
-          {isTableDineIn && effectiveMainTab === 'table_perks' && (
-            <div className="space-y-6">
-              {/* Table Luck Wheel Interactive Hero */}
-              <div className="bg-gradient-to-br from-stone-900 via-[#1C1917] to-stone-900 border-2 border-amber-400/80 rounded-[32px] p-6 sm:p-8 text-white shadow-xl">
-                <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
-                  <div className="space-y-2">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-400 text-stone-950 text-xs font-black uppercase tracking-wider">
-                      <span>🎡</span>
-                      <span>Gamified Table Luck Wheel</span>
-                    </div>
-                    <h3 className="font-heading text-2xl sm:text-3xl font-black text-amber-200">
-                      Spin & Win In-Cafe Table Rewards
-                    </h3>
-                    <p className="text-xs sm:text-sm text-stone-300 max-w-xl leading-relaxed">
-                      Every table gets a complimentary spin! Win instant counter discounts, house dips, sweet bites, or upgraded drinks. Perks are automatically tagged to your WhatsApp table orders.
-                    </p>
-                    {tablePerk ? (
-                      <div className="pt-2 flex items-center gap-2">
-                        <span className="px-3.5 py-1.5 rounded-xl bg-emerald-500/20 border border-emerald-400 text-emerald-300 font-extrabold text-xs">
-                          🎉 Active Perk: {tablePerk} (Table #{tableNumber || 'Dine-In'})
-                        </span>
-                      </div>
-                    ) : null}
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setShowTablePerkWheel(true)}
-                    className="btn bg-gradient-to-r from-amber-400 via-orange-400 to-rose-500 hover:from-amber-500 hover:to-rose-600 text-stone-950 font-black text-sm px-6 py-4 rounded-2xl shadow-xl flex items-center gap-2 active:scale-95 cursor-pointer shrink-0"
-                  >
-                    <Gift className="w-5 h-5" />
-                    <span>{tablePerk ? 'Spin Again / View Perk' : 'Spin Table Wheel Now 🎡'}</span>
-                  </button>
-                </div>
-              </div>
-
-              {/* Table Buzzer Suite (1-Click Table Assistance) */}
-              <div className="bg-white border border-[#E7E2DA] rounded-[32px] p-6 sm:p-7 shadow-xs">
-                <div className="space-y-1 mb-5">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
-                    Zero Waiting • Instant Attention
-                  </div>
-                  <h3 className="hd text-xl sm:text-2xl font-black text-[#1C1917]">
-                    1-Tap Table Buzzers (WhatsApp Direct)
-                  </h3>
-                  <p className="text-xs sm:text-sm text-stone-600">
-                    Tap any button below to send an automated instant alert to the cafe manager's WhatsApp with your Table #{tableNumber || 'Dine-In'} tag.
-                  </p>
-                </div>
-
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
-                  {/* Buzzer 1: Call Waiter */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-                      if (rawPhone) {
-                        const phone = rawPhone.replace(/[^0-9]/g, '');
-                        window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`🛎️ [TABLE #${tableNumber || 'Dine-In'}] Call Waiter: Hello ${restaurant.name}, please send someone to assist Table #${tableNumber || 'our table'}. Thank you!`)}`, '_blank');
-                      } else {
-                        showToast('Staff alerted on counter buzzer.', 'info');
-                      }
-                    }}
-                    className="p-4 rounded-2xl bg-amber-50/70 hover:bg-amber-100/80 border border-amber-200 text-left flex items-start gap-3.5 transition-all cursor-pointer group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-amber-400 text-stone-950 flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <Bell className="w-5 h-5" />
-                    </div>
+              {/* Paper Menu / Atmosphere Photos Card */}
+              {((restaurant.menu_pages && restaurant.menu_pages.length > 0) || galleryImages.length > 0) && (
+                <div className="bg-white rounded-3xl border border-[#EFEAE2] p-6 sm:p-7 shadow-xs space-y-4">
+                  <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
                     <div>
-                      <h4 className="font-bold text-sm text-stone-900">🛎️ Call Waiter / Server</h4>
-                      <p className="text-xs text-stone-600 mt-0.5">Summons table service immediately to take order or help</p>
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-1.5 border border-emerald-200/60">
+                        <FileText className="w-3.5 h-3.5 text-emerald-600" />
+                        Original Counter Menu & Photos
+                      </span>
+                      <h3 className="font-heading font-black text-xl text-[#1C1917]">
+                        Verified In-Store Rate Card & Atmosphere
+                      </h3>
+                      <p className="text-xs text-stone-500">
+                        Authentic laminated rate cards photographed directly at {restaurant.name}'s counter.
+                      </p>
                     </div>
-                  </button>
-
-                  {/* Buzzer 2: Drinking Water */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-                      if (rawPhone) {
-                        const phone = rawPhone.replace(/[^0-9]/g, '');
-                        window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`💧 [TABLE #${tableNumber || 'Dine-In'}] Extra Water: Hello ${restaurant.name}, please bring fresh drinking RO water for Table #${tableNumber || 'our table'}.`)}`, '_blank');
-                      } else {
-                        showToast('Water request sent to counter.', 'info');
-                      }
-                    }}
-                    className="p-4 rounded-2xl bg-cyan-50/70 hover:bg-cyan-100/80 border border-cyan-200 text-left flex items-start gap-3.5 transition-all cursor-pointer group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-cyan-500 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <Droplets className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-stone-900">💧 Extra Drinking Water</h4>
-                      <p className="text-xs text-stone-600 mt-0.5">Request fresh RO filtered drinking water refill</p>
-                    </div>
-                  </button>
-
-                  {/* Buzzer 3: Request Bill */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-                      if (rawPhone) {
-                        const phone = rawPhone.replace(/[^0-9]/g, '');
-                        window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`🧾 [TABLE #${tableNumber || 'Dine-In'}] Request Bill: Hello ${restaurant.name}, please prepare and bring the final bill for Table #${tableNumber || 'our table'}.${tablePerk ? ` (Applied Perk: ${tablePerk})` : ''}`)}`, '_blank');
-                      } else {
-                        showToast('Bill request sent to counter.', 'info');
-                      }
-                    }}
-                    className="p-4 rounded-2xl bg-emerald-50/70 hover:bg-emerald-100/80 border border-emerald-200 text-left flex items-start gap-3.5 transition-all cursor-pointer group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-emerald-600 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <Receipt className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-stone-900">🧾 Request Final Bill</h4>
-                      <p className="text-xs text-stone-600 mt-0.5">Prepares counter invoice with 0% markups and perks</p>
-                    </div>
-                  </button>
-
-                  {/* Buzzer 4: Extra Cutlery & Napkins */}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-                      if (rawPhone) {
-                        const phone = rawPhone.replace(/[^0-9]/g, '');
-                        window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`🍴 [TABLE #${tableNumber || 'Dine-In'}] Extra Cutlery: Hello ${restaurant.name}, please send extra spoons, forks, and tissues to Table #${tableNumber || 'our table'}.`)}`, '_blank');
-                      } else {
-                        showToast('Cutlery request sent to counter.', 'info');
-                      }
-                    }}
-                    className="p-4 rounded-2xl bg-stone-100/80 hover:bg-stone-200/80 border border-stone-200 text-left flex items-start gap-3.5 transition-all cursor-pointer group"
-                  >
-                    <div className="w-10 h-10 rounded-xl bg-stone-800 text-white flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
-                      <Utensils className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <h4 className="font-bold text-sm text-stone-900">🍴 Extra Cutlery & Tissues</h4>
-                      <p className="text-xs text-stone-600 mt-0.5">Extra plates, spoons, forks, dips or napkins</p>
-                    </div>
-                  </button>
-                </div>
-              </div>
-
-              {/* Table Standee Kit Studio Card */}
-              <div className="bg-gradient-to-r from-amber-50 to-orange-50 border border-amber-200 rounded-[32px] p-6 sm:p-7 flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-                <div className="space-y-1">
-                  <div className="flex items-center gap-2">
-                    <span className="p-1 rounded-md bg-amber-400 text-stone-950 font-bold text-xs">
-                      <QrCode className="w-3.5 h-3.5" />
-                    </span>
-                    <h3 className="font-heading text-lg font-black text-stone-900">
-                      Printable Table QR Standee Studio
-                    </h3>
-                  </div>
-                  <p className="text-xs sm:text-sm text-stone-600 max-w-xl">
-                    Cafe manager or visiting guest? Generate customized acrylic table standees with Table # (1–25) and Wi-Fi credentials ready to print in high-resolution PNG.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowQrModal(true)}
-                  className="btn bg-stone-900 hover:bg-black text-white px-5 py-3 rounded-2xl text-xs font-bold shadow-md flex items-center gap-2 shrink-0 cursor-pointer active:scale-95"
-                >
-                  <QrCode className="w-4 h-4 text-amber-400" />
-                  <span>Open Standee Studio 🖨️</span>
-                </button>
-              </div>
-
-              {/* Live Counter Pulse Ticker */}
-              <CounterPulseTicker restaurant={restaurant} />
-            </div>
-          )}
-
-          {/* ==========================================
-              TAB 3: PHOTOS & PAPER FLIPBOOK
-          ========================================== */}
-          {effectiveMainTab === 'gallery' && (
-            <div className="space-y-6">
-              {/* Paper Flipbook Banner */}
-              <div className="bg-gradient-to-r from-emerald-900 via-stone-900 to-emerald-950 text-white rounded-[32px] p-6 sm:p-8 border border-emerald-500/30 shadow-xl flex flex-col md:flex-row items-start md:items-center justify-between gap-5">
-                <div className="space-y-1.5">
-                  <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-xs font-bold uppercase tracking-wider">
-                    <FileText className="w-3.5 h-3.5" />
-                    <span>Original Physical Paper Menus</span>
-                  </div>
-                  <h3 className="font-heading text-2xl font-black text-emerald-100">
-                    Counter Flipbook Modal
-                  </h3>
-                  <p className="text-xs sm:text-sm text-stone-300 max-w-xl leading-relaxed">
-                    View high-resolution, unedited photos of the real laminated paper menus used at {restaurant.name}'s counter. Check exact chef notes and seasonal rates.
-                  </p>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setShowPhysicalMenuModal(true)}
-                  className="btn bg-emerald-500 hover:bg-emerald-600 text-stone-950 font-black text-xs px-5 py-3.5 rounded-2xl shadow-lg flex items-center gap-2 shrink-0 cursor-pointer active:scale-95"
-                >
-                  <FileText className="w-4 h-4" />
-                  <span>Open Paper Flipbook 📖</span>
-                </button>
-              </div>
-
-              {/* Photo & Menu Grid */}
-              <div className="bg-white border border-[#EFEAE2] rounded-[32px] p-6 sm:p-7 shadow-xs space-y-4">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <div className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
-                      Real In-Store Atmosphere & Menus
-                    </div>
-                    <h3 className="hd text-xl sm:text-2xl font-black text-[#1C1917] mt-0.5">
-                      Verified Photos & Menu Pages ({galleryImages.length})
-                    </h3>
-                  </div>
-                  {galleryImages.length > 0 && (
                     <button
                       type="button"
                       onClick={() => setShowPhysicalMenuModal(true)}
-                      className="text-xs font-bold text-[#0F766E] hover:underline flex items-center gap-1 cursor-pointer"
+                      className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
                     >
-                      <FileText className="w-3.5 h-3.5" />
-                      <span>Open Flipbook &rarr;</span>
+                      <Eye className="w-4 h-4" />
+                      <span>Open Fullscreen Flipbook</span>
                     </button>
-                  )}
-                </div>
-
-                {galleryImages.length === 0 ? (
-                  <div className="text-center py-12 bg-stone-50 rounded-2xl border border-stone-200">
-                    <ImageIcon className="w-10 h-10 text-stone-400 mx-auto mb-2" />
-                    <p className="text-sm font-bold text-stone-700">No photos uploaded yet</p>
-                    <p className="text-xs text-stone-500 mt-1">Cafe owner or diners can submit verified in-store photos.</p>
                   </div>
-                ) : (
-                  <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
-                    {galleryImages.map((img, idx) => (
+
+                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                    {((restaurant.menu_pages && restaurant.menu_pages.length > 0) ? restaurant.menu_pages : galleryImages.map((g) => g.image_url)).slice(0, 4).map((imgUrl, idx) => (
                       <div
-                        key={img.id}
-                        onClick={() => {
-                          if (img.category === 'menu_page') {
-                            setShowPhysicalMenuModal(true);
-                          } else {
-                            setSelectedPhotoPreview(img);
-                          }
-                        }}
-                        className="aspect-square rounded-2xl overflow-hidden relative cursor-pointer group bg-stone-100 border border-stone-200"
+                        key={idx}
+                        onClick={() => setShowPhysicalMenuModal(true)}
+                        className="aspect-[3/4] rounded-2xl overflow-hidden border border-stone-200 cursor-pointer group relative bg-stone-100 hover:shadow-md transition-all"
                       >
                         <img
-                          src={img.image_url}
-                          alt={img.caption || 'Restaurant gallery'}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-105"
+                          src={imgUrl}
+                          alt={`Menu Photo ${idx + 1}`}
+                          className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           loading="lazy"
                         />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition-colors flex items-center justify-center">
+                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                           <Eye className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
-                        <div className="absolute bottom-1.5 left-1.5 right-1.5">
-                          <span className="px-2 py-0.5 rounded-md bg-black/70 backdrop-blur-xs text-[9px] font-bold text-white uppercase tracking-wider block truncate">
-                            {img.category === 'menu_page' ? `Menu Page ${idx + 1}` : img.category}
-                          </span>
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 text-white text-[11px] font-bold flex items-center justify-between">
+                          <span>Page {idx + 1}</span>
+                          <span className="text-[10px] text-emerald-300 font-normal">Verified</span>
                         </div>
                       </div>
                     ))}
                   </div>
-                )}
-              </div>
-            </div>
-          )}
+                </div>
+              )}
 
-          {/* ==========================================
-              TAB 4: HONEST BILL & INTEL
-          ========================================== */}
-          {effectiveMainTab === 'intel' && (
-            <div className="space-y-6">
-              {/* Quick Fact Bar */}
-              <div className="bg-white border border-[#EFEAE2] rounded-[28px] shadow-sm p-6 sm:p-7 grid grid-cols-2 md:grid-cols-4 gap-6">
-                <div>
-                  <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C]">
-                    Rating
+              {/* Verified Diner Reviews Section */}
+              <div className="bg-white rounded-3xl border border-[#EFEAE2] p-6 sm:p-7 shadow-xs space-y-6">
+                <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
+                  <div>
+                    <span className="text-xs font-extrabold uppercase tracking-wider text-[#0F766E]">
+                      Community Feedback
+                    </span>
+                    <h3 className="hd text-xl sm:text-2xl font-black text-[#1C1917] mt-0.5">
+                      Diner Reviews
+                    </h3>
                   </div>
-                  <div className="hd mt-1 text-2xl font-bold text-[#1C1917] flex items-center gap-1.5">
-                    <span>{restaurant.rating_avg > 0 ? restaurant.rating_avg.toFixed(1) : '4.6'}</span>
-                    <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
-                    <span className="text-xs font-normal text-[#78716C]">({restaurant.rating_count || 120})</span>
-                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setShowReviewModal(true)}
+                    className="btn bg-[#1C1917] hover:bg-stone-800 text-white min-h-[40px] px-4 rounded-xl text-xs font-bold cursor-pointer transition-all active:scale-95"
+                  >
+                    Write a Review
+                  </button>
                 </div>
 
-                <div>
-                  <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C]">
-                    Cost for two
-                  </div>
-                  <div className="hd mt-1 text-2xl font-bold text-[#D8350F]">
-                    ₹{restaurant.average_cost_for_two || 350}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C]">
-                    Hours
-                  </div>
-                  <div className="hd mt-1 text-xl font-bold text-[#1C1917] truncate">
-                    {formatOpeningHours(restaurant.opening_hours)}
-                  </div>
-                </div>
-
-                <div>
-                  <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C]">
-                    Metro station
-                  </div>
-                  <div className="hd mt-1 text-xl font-bold text-[#0F766E] truncate">
-                    {restaurant.landmark || restaurant.city}
-                  </div>
-                </div>
-              </div>
-
-              {/* The Honest Bill Box */}
-              <HonestBillBox restaurant={restaurant} />
-
-              {/* Restaurant Super Widgets (Price Transparency, Vibe Radar, Metro Route Guide & Bill Splitter) */}
-              <RestaurantSuperWidgets
-                restaurant={restaurant}
-                menuItems={menuItems}
-                cartTotalAmount={cartTotalAmount}
-                onAddToCart={handleAddToCart}
-                onOpenPhysicalMenu={() => setShowPhysicalMenuModal(true)}
-              />
-
-              {/* AEO Direct Answer & Citation Capsule */}
-              <div className="bg-stone-50/90 border border-stone-200/90 rounded-2xl p-4 sm:p-5 text-xs text-stone-700 leading-relaxed shadow-xs">
-                <div className="flex flex-wrap items-center gap-2 mb-2">
-                  <span className="px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-800 font-bold text-[10px] uppercase tracking-wider">
-                    Verified Dining Guide
-                  </span>
-                  <span className="text-[11px] text-stone-500 font-medium">
-                    Updated for 2026 • 100% Verified Menu Price Guarantee
-                  </span>
-                </div>
-                <p className="text-[13px] text-stone-800 font-medium leading-relaxed">
-                  <strong>{restaurant.name}</strong> is a dining destination located in <strong>{restaurant.city_area || restaurant.city}, Delhi</strong>. Known for serving {restaurant.cuisine_types?.join(', ') || 'multi-cuisine dishes'} with an average cost of ₹{restaurant.average_cost_for_two || 350} for two diners. View the complete, verified digital menu with 0% markup direct WhatsApp ordering.
-                </p>
-              </div>
-
-              {/* Neighbor Steal / Verified Partner Banner */}
-              <NeighborStealBanner
-                currentRestaurant={restaurant}
-                nearbyRestaurants={similarRestaurants}
-                onSelectRestaurant={(s) => navigate(`/${s}`)}
-                onClaimClick={() => setShowClaimModal(true)}
-              />
-            </div>
-          )}
-
-          {/* ==========================================
-              TAB 5: DINER REVIEWS
-          ========================================== */}
-          {effectiveMainTab === 'reviews' && (
-            <div className="space-y-6">
-              <div className="flex justify-between items-center">
-                <h2 className="hd text-3xl font-extrabold text-[#1C1917]">Diner reviews</h2>
-                <button
-                  type="button"
-                  onClick={() => setShowReviewModal(true)}
-                  className="btn bg-[#1C1917] hover:bg-stone-800 text-white min-h-[44px] px-5 text-sm cursor-pointer"
-                >
-                  Write a review
-                </button>
-              </div>
-
-              {/* Smart Google Review Booster & WhatsApp Complaint Shield */}
-              <SmartReviewShield
-                restaurant={restaurant}
-                onOpenInternalReview={() => setShowReviewModal(true)}
-              />
-
-              {/* Review Score Summary Box */}
-              <div className="bg-white border border-[#EFEAE2] rounded-[28px] p-5 sm:p-7 flex flex-wrap gap-6 sm:gap-8 items-center shadow-xs">
-                <div>
-                  <div className="hd text-4xl sm:text-6xl font-black text-[#1C1917] leading-none">
-                    {restaurant.rating_avg > 0 ? restaurant.rating_avg.toFixed(1) : '4.6'}
-                  </div>
-                  <div className="mt-1 text-xs text-[#57534E] font-medium">
-                    from {restaurant.rating_count || 120} verified diners
-                  </div>
-                </div>
-
-                {/* Simulated Rating Bar Breakdown */}
-                <div className="flex-1 min-w-0 w-full sm:min-w-[240px] flex flex-col gap-2">
-                  {[
-                    { star: '5', width: '78%' },
-                    { star: '4', width: '16%' },
-                    { star: '3', width: '4%' },
-                    { star: '2', width: '1%' },
-                    { star: '1', width: '1%' },
-                  ].map((bar) => (
-                    <div key={bar.star} className="flex items-center gap-3 text-xs font-bold">
-                      <span className="w-3 text-stone-600">{bar.star}</span>
-                      <div className="flex-1 h-2 rounded-full bg-[#F0EBE3] overflow-hidden">
-                        <div className="h-full bg-[#0F766E] rounded-full" style={{ width: bar.width }} />
-                      </div>
+                {/* Review Score Summary Box */}
+                <div className="rounded-2xl bg-stone-50 border border-stone-200/80 p-5 flex flex-wrap gap-6 items-center">
+                  <div>
+                    <div className="hd text-4xl sm:text-5xl font-black text-[#1C1917] leading-none">
+                      {restaurant.rating_avg > 0 ? restaurant.rating_avg.toFixed(1) : '4.6'}
                     </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Individual Reviews */}
-              <div className="space-y-4">
-                {reviews.length === 0 ? (
-                  <div className="bg-white border border-[#EFEAE2] rounded-[24px] p-8 text-center">
-                    <p className="text-sm font-semibold text-stone-600">No written reviews yet. Be the first to share your experience!</p>
+                    <div className="flex items-center gap-1 text-amber-400 mt-1.5">
+                      {[1, 2, 3, 4, 5].map((s) => (
+                        <Star key={s} className="w-3.5 h-3.5 fill-amber-400" />
+                      ))}
+                    </div>
+                    <div className="mt-1 text-xs text-[#57534E] font-medium">
+                      from {restaurant.rating_count || 120} verified diners
+                    </div>
                   </div>
-                ) : (
-                  reviews.slice(0, 5).map((rev) => (
-                    <div key={rev.id} className="bg-white border border-[#EFEAE2] rounded-[24px] p-6">
-                      <div className="flex justify-between items-start">
-                        <div>
-                          <div className="font-bold text-sm text-[#1C1917]">{rev.user_name}</div>
-                          <div className="flex items-center gap-1 text-amber-400 mt-1">
-                            {[...Array(rev.rating || 5)].map((_, i) => (
-                              <Star key={i} className="w-3.5 h-3.5 fill-amber-400" />
-                            ))}
-                          </div>
+
+                  {/* Rating Bar Breakdown */}
+                  <div className="flex-1 min-w-[200px] flex flex-col gap-1.5">
+                    {[
+                      { star: '5', width: '78%' },
+                      { star: '4', width: '16%' },
+                      { star: '3', width: '4%' },
+                      { star: '2', width: '1%' },
+                      { star: '1', width: '1%' },
+                    ].map((bar) => (
+                      <div key={bar.star} className="flex items-center gap-2.5 text-xs font-bold text-stone-600">
+                        <span className="w-3 text-right">{bar.star}</span>
+                        <div className="flex-1 h-2 rounded-full bg-stone-200 overflow-hidden">
+                          <div className="h-full bg-[#0F766E] rounded-full" style={{ width: bar.width }} />
                         </div>
-                        <span className="text-[11px] font-bold text-[#0F766E] bg-[#E6F4F1] px-2.5 py-0.5 rounded-full">
-                          ✓ Verified diner
-                        </span>
                       </div>
-                      <p className="mt-3 text-sm text-[#44403C] leading-relaxed">
-                        "{rev.review_text}"
+                    ))}
+                  </div>
+                </div>
+
+                {/* Individual Reviews */}
+                <div className="space-y-3">
+                  {reviews.length === 0 ? (
+                    <div className="rounded-2xl bg-stone-50/70 border border-stone-200 p-6 text-center">
+                      <p className="text-xs sm:text-sm font-semibold text-stone-600">
+                        No written reviews yet. Be the first to share your counter menu experience!
                       </p>
                     </div>
-                  ))
-                )}
+                  ) : (
+                    reviews.slice(0, 5).map((rev) => (
+                      <div key={rev.id} className="rounded-2xl border border-stone-200/80 p-4 sm:p-5 bg-white">
+                        <div className="flex justify-between items-start gap-2">
+                          <div>
+                            <div className="font-bold text-sm text-[#1C1917]">{rev.user_name}</div>
+                            <div className="flex items-center gap-1 text-amber-400 mt-0.5">
+                              {[...Array(rev.rating || 5)].map((_, i) => (
+                                <Star key={i} className="w-3 h-3 fill-amber-400" />
+                              ))}
+                            </div>
+                          </div>
+                          <span className="text-[10px] font-bold text-[#0F766E] bg-[#E6F4F1] px-2 py-0.5 rounded-full shrink-0">
+                            ✓ Verified Diner
+                          </span>
+                        </div>
+                        <p className="mt-2 text-xs sm:text-sm text-[#44403C] leading-relaxed">
+                          "{rev.review_text}"
+                        </p>
+                      </div>
+                    ))
+                  )}
+                </div>
               </div>
             </div>
-          )}
-
         </div>
 
         {/* Right Sidebar: WhatsApp Cart + Find it + Claim Card */}
@@ -2302,25 +1668,6 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             onClose={() => setShowClaimModal(false)}
             restaurant={restaurant}
             navigate={navigate}
-          />
-        )}
-        {showDishRoulette && (
-          <DishRouletteModal
-            isOpen={showDishRoulette}
-            onClose={() => setShowDishRoulette(false)}
-            menuItems={menuItems}
-            onAddToCart={handleAddToCart}
-          />
-        )}
-        {showTablePerkWheel && (
-          <TablePerkWheelModal
-            isOpen={showTablePerkWheel}
-            onClose={() => setShowTablePerkWheel(false)}
-            restaurantName={restaurant.name}
-            tableNumber={tableNumber || undefined}
-            onPerkUnlocked={(perk: string) => setTablePerk(perk)}
-            activePerk={tablePerk}
-            enabledPerkIds={qrConfig.enabledPerks}
           />
         )}
       </React.Suspense>
@@ -2870,9 +2217,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
           onTableConfirmed={(tNum) => {
             setIsTableDineIn(true);
             setTableNumber(tNum);
-            setActiveMainTab('menu');
-            showToast(`🎉 Connected to Table #${tNum}! Live table buzzers & VIP perks active.`, 'success');
-            if (!tablePerk) setShowTablePerkWheel(true);
+            showToast(`🎉 Connected to Table #${tNum}! Direct digital ordering active.`, 'success');
           }}
         />
       )}

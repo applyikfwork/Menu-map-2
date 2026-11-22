@@ -42,7 +42,7 @@ import {
   formatDistance,
   getRestaurantsForLocation
 } from '../lib/location';
-import { DELHI_LOCATIONS, DelhiLocation } from '../lib/delhiLocationsData';
+import { DelhiLocation, DELHI_LOCATIONS } from '../lib/delhiLocationsData';
 import { 
   getDynamicMealContext,
   getRecommendedVenues,
@@ -51,25 +51,10 @@ import {
 } from '../lib/recommendations';
 import { useLocationContext } from '../context/LocationContext';
 import { RestaurantCard } from '../components/RestaurantCard';
-import { VisualCravingsRow } from '../components/discovery/VisualCravingsRow';
-import { BillComparisonWidget } from '../components/discovery/BillComparisonWidget';
-import { CuratedPlaylistsSection } from '../components/discovery/CuratedPlaylistsSection';
 import { MealCravingStories } from '../components/discovery/MealCravingStories';
 import { QuickFilterPills, FilterOption } from '../components/discovery/QuickFilterPills';
 import { useToast } from '../components/Toast';
 import { toggleBookmark, isBookmarked } from '../lib/bookmarks';
-import { lazyWithRetry } from '../lib/lazyWithRetry';
-
-const FoodQuizModal = lazyWithRetry(
-  () => import('../components/interactive/FoodQuizModal'),
-  'FoodQuizModal',
-  'FoodQuizModal'
-);
-const DayPlannerModal = lazyWithRetry(
-  () => import('../components/interactive/DayPlannerModal'),
-  'DayPlannerModal',
-  'DayPlannerModal'
-);
 
 interface HomeProps {
   navigate: (path: string) => void;
@@ -112,10 +97,6 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
     }
     return null;
   }, [currentLocation]);
-
-  // Modals
-  const [quizModalOpen, setQuizModalOpen] = useState(false);
-  const [plannerModalOpen, setPlannerModalOpen] = useState(false);
 
   // Filter tabs for restaurants
   const [restaurantFilter, setRestaurantFilter] = useState<'All' | 'Pure Veg' | 'Rooftop' | 'Late night' | 'Budget'>('All');
@@ -607,34 +588,9 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
       </section>
 
       {/* ========================================================
-          1.5. VISUAL CRAVINGS CAROUSEL (What are you craving today?)
-      ======================================================== */}
-      <VisualCravingsRow navigate={navigate} />
-
-      {/* ========================================================
-          1.6. THE VALUE HOOK: BILL COMPARISON WIDGET
-      ======================================================== */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 py-4">
-        <BillComparisonWidget navigate={navigate} />
-      </section>
-
-      {/* ========================================================
-          1.7. CURATED EDITORIAL SHELVES (Spotlight, Budget, Late Night)
-      ======================================================== */}
-      {locationRestaurants.length > 0 && (
-        <CuratedPlaylistsSection
-          restaurants={locationRestaurants}
-          activeAreaName={activeAreaName}
-          navigate={navigate}
-          userCoords={userCoords}
-          isAllDelhi={currentLocation.isAllDelhi}
-        />
-      )}
-
-      {/* ========================================================
           2. TOP VERIFIED CAFES IN THIS LOCATION
       ======================================================== */}
-      <section className="sec pt-14 pb-16">
+      <section id="cafes" className="sec pt-10 pb-16">
         <div className="flex flex-wrap items-end justify-between gap-4">
           <div className="max-w-2xl">
             <div className="eyebrow text-[#D8350F]">Verified Counter Menus</div>
@@ -867,58 +823,36 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
       </section>
 
       {/* ========================================================
-          4. CRAVING QUIZ DISCOVERY TOOL
+          4. CLEAN EXPLORE FOOTER CALLOUT
       ======================================================== */}
-      <section className="sec py-14">
-        <div className="max-w-2xl mx-auto">
-          {/* Food Quiz Card */}
-          <div className="bg-gradient-to-br from-[#E6F4F1] to-[#F0FAF7] border border-[#BCE3DA] rounded-[32px] p-7 sm:p-8 flex flex-col justify-between shadow-sm">
-            <div>
-              <span className="px-3 py-1 rounded-full bg-white text-[#0F766E] text-xs font-black uppercase tracking-wider shadow-xs">
-                Craving Quiz
-              </span>
-              <h3 className="hd mt-4 text-2xl sm:text-3xl font-extrabold text-[#1C1917]">
-                What should you eat right now?
-              </h3>
-              <p className="mt-2 text-sm text-[#57534E] leading-relaxed">
-                Answer 3 quick questions about your mood, budget, and cravings to get matched instantly.
-              </p>
-            </div>
-            <div className="mt-6">
-              <button
-                type="button"
-                onClick={() => setQuizModalOpen(true)}
-                className="btn bg-[#0F766E] hover:bg-[#115E59] text-white min-h-[46px] px-6 rounded-xl font-bold cursor-pointer shadow-sm flex items-center gap-2"
-              >
-                <HelpCircle className="w-4 h-4" />
-                <span>Take 60-Second Quiz</span>
-              </button>
-            </div>
+      <section className="sec py-12">
+        <div className="bg-stone-100 rounded-3xl p-6 sm:p-8 flex flex-col md:flex-row items-center justify-between gap-6 border border-[#E7E2DA]">
+          <div className="space-y-1 text-center md:text-left">
+            <h3 className="font-heading font-black text-xl text-[#1C1917]">
+              Can't decide what to eat today?
+            </h3>
+            <p className="text-xs sm:text-sm text-stone-600">
+              Browse our curated food decision guides or explore all {restaurants.length || 770}+ verified dining spots across Delhi NCR.
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-3 shrink-0">
+            <button
+              type="button"
+              onClick={() => navigate('/guides')}
+              className="btn bg-white hover:bg-stone-50 text-stone-900 border border-stone-300 min-h-[46px] px-5 rounded-xl text-xs sm:text-sm font-bold cursor-pointer"
+            >
+              Food Decision Guides
+            </button>
+            <button
+              type="button"
+              onClick={() => navigate('/restaurants')}
+              className="btn bg-[#D8350F] hover:bg-[#b02b0c] text-white min-h-[46px] px-6 rounded-xl text-xs sm:text-sm font-bold cursor-pointer shadow-sm"
+            >
+              Explore All Cafes &rarr;
+            </button>
           </div>
         </div>
       </section>
-
-      
-
-      {/* Interactive Modals */}
-      <React.Suspense fallback={null}>
-                {quizModalOpen && (
-          <FoodQuizModal
-            isOpen={quizModalOpen}
-            onClose={() => setQuizModalOpen(false)}
-            restaurants={restaurants}
-            navigate={navigate}
-          />
-        )}
-        {plannerModalOpen && (
-          <DayPlannerModal
-            isOpen={plannerModalOpen}
-            onClose={() => setPlannerModalOpen(false)}
-            restaurants={restaurants}
-            navigate={navigate}
-          />
-        )}
-      </React.Suspense>
     </div>
   );
 };

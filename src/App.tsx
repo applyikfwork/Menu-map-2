@@ -109,6 +109,7 @@ function AppContent() {
           navigate={navigate}
           initialQuery={searchParams.get('q') || ''}
           initialCuisine={searchParams.get('cuisine') || ''}
+          initialTab={searchParams.get('tab') as any}
         />
       );
     }
@@ -166,9 +167,9 @@ function AppContent() {
       return <RestaurantsList navigate={navigate} initialMode="near_me" />;
     }
 
-    // 10. Bookmarks
+    // 10. Bookmarks / Saved -> seamlessly opens Search with Saved tab active
     if (normPath === '/bookmarks') {
-      return <Bookmarks navigate={navigate} />;
+      return <Search navigate={navigate} initialTab="saved" />;
     }
 
     // 11. Static Pages

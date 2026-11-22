@@ -39,11 +39,9 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     return () => window.removeEventListener('menumap_bookmarks_updated', updateCount);
   }, []);
 
-  const navLinks = [
-    { label: 'Restaurants', path: '/restaurants' },
-    { label: 'Dishes & Cravings', path: '/dishes' },
-    { label: 'Food Guides', path: '/guides' },
-    { label: 'Saved', path: '/bookmarks', badge: savedCount > 0 ? savedCount : undefined },
+  const navLinks: { label: string; path: string; badge?: string }[] = [
+    { label: 'Nearby Restaurants', path: '/restaurants' },
+    { label: 'Popular Dishes', path: '/dishes' },
   ];
 
   const handleLinkClick = (path: string) => {
@@ -115,8 +113,8 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
             })}
           </nav>
 
-          {/* Desktop Right Action & Location Badge */}
-          <div className="hidden md:flex items-center gap-3">
+          {/* Desktop Right Action: Location Detector + Search Icon */}
+          <div className="hidden md:flex items-center gap-2.5">
             <button
               type="button"
               onClick={openLocationModal}
@@ -126,6 +124,16 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
               <span className={`w-2 h-2 rounded-full ${currentLocation.isLiveGps ? 'bg-emerald-500 animate-pulse' : 'bg-[#FF5A36]'}`}></span>
               <span className="truncate max-w-[150px] font-bold">{displayLocation}</span>
               <ChevronDown className="w-3.5 h-3.5 opacity-60 shrink-0" />
+            </button>
+
+            <button
+              type="button"
+              onClick={() => navigate('/search')}
+              className="w-11 h-11 rounded-full flex items-center justify-center transition-all hover:scale-105 active:scale-95 text-[#1C1917] hover:bg-stone-100 bg-white border border-[#E7E2DA] shadow-xs cursor-pointer"
+              title="Search nearby cafes, dishes and cravings"
+              aria-label="Search dishes and cafes"
+            >
+              <Search className="w-4 h-4 text-[#1C1917]" />
             </button>
           </div>
 

@@ -1,5 +1,7 @@
 import { BookmarkStore } from '../types/database';
 
+export type { BookmarkStore };
+
 const BOOKMARK_STORAGE_KEY = 'menumap_bookmarks';
 
 export function getBookmarks(): BookmarkStore {

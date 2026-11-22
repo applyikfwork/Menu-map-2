@@ -80,33 +80,40 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                   onClick={(e) => { e.preventDefault(); navigate('/restaurants'); }}
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
                 >
-                  Restaurants & Cafes
+                  Nearby Cafes & Restaurants
+                </a>
+                <a
+                  href="/dishes"
+                  onClick={(e) => { e.preventDefault(); navigate('/dishes'); }}
+                  className="nl text-left transition-colors hover:text-[#FF8A6B]"
+                >
+                  Popular Dishes & Cravings
                 </a>
                 <a
                   href="/guides"
                   onClick={(e) => { e.preventDefault(); navigate('/guides'); }}
-                  className="nl text-left transition-colors hover:text-[#FF8A6B] flex items-center gap-1.5"
+                  className="nl text-left font-bold text-emerald-400 hover:text-emerald-300 flex items-center gap-1.5"
                 >
                   <span>Food Decision Guides</span>
-                  <span className="text-[10px] px-1.5 py-0.2 rounded bg-emerald-500/20 text-emerald-400 font-black uppercase">New</span>
+                  <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-extrabold uppercase">Must Read</span>
                 </a>
                 <a
                   href="/nearby"
                   onClick={(e) => { e.preventDefault(); navigate('/nearby'); }}
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
                 >
-                  Best Cafes Near Me
+                  Best Cafes Near Me (GPS)
                 </a>
                 <a
                   href="/search"
                   onClick={(e) => { e.preventDefault(); navigate('/search'); }}
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
                 >
-                  Search Dishes
+                  Search & Explore
                 </a>
                 <a
-                  href="/bookmarks"
-                  onClick={(e) => { e.preventDefault(); navigate('/bookmarks'); }}
+                  href="/search?tab=saved"
+                  onClick={(e) => { e.preventDefault(); navigate('/search?tab=saved'); }}
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
                 >
                   Saved Bookmarks

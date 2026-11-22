@@ -76,6 +76,8 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
   const [selectedDiet, setSelectedDiet] = useState<string>('all');
   const [selectedMeal, setSelectedMeal] = useState<string>('all');
   const [selectedAmenity, setSelectedAmenity] = useState<string>('all');
+  const [minRating, setMinRating] = useState<number>(0);
+  const [onlyOpenNow, setOnlyOpenNow] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<'rating' | 'cost_low' | 'cost_high' | 'distance'>(() =>
     isNearbyMode || currentLocation.isLiveGps ? 'distance' : 'rating'
   );
@@ -139,6 +141,8 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
     setSelectedDiet('all');
     setSelectedMeal('all');
     setSelectedAmenity('all');
+    setMinRating(0);
+    setOnlyOpenNow(false);
     setSortBy('rating');
   };
 
@@ -332,6 +336,12 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
         if (!hasAmenity) return false;
       }
 
+      // Rating Filter
+      if (minRating > 0 && (r.rating_avg || 0) < minRating) return false;
+
+      // Open Now Filter
+      if (onlyOpenNow && (!r.is_open || r.is_temporarily_closed)) return false;
+
       // 1. Locality Filter (When specific locality is chosen in Navbar)
       if (!currentLocation.isAllDelhi) {
         const tokens = getLocationSearchTokens(currentLocation);
@@ -377,165 +387,15 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
 
   const displayedRestaurants = filteredRestaurants;
 
-  const renderFilterContent = () => (
-    <>
-      {/* Active Area Banner in Filter */}
-      <div className="p-3.5 rounded-2xl bg-stone-50 border border-stone-200/80 space-y-1.5">
-        <div className="flex items-center justify-between text-xs font-bold text-stone-500 uppercase tracking-wider">
-          <span>Active Area</span>
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-        </div>
-        <div className="font-extrabold text-sm text-[#1C1917] truncate">
-          {currentLocation.name}
-        </div>
-        <div className="flex items-center gap-2 pt-1 text-xs">
-          <button
-            type="button"
-            onClick={openLocationModal}
-            className="font-bold text-[#D8350F] hover:underline cursor-pointer"
-          >
-            Change Area
-          </button>
-          {!currentLocation.isAllDelhi && (
-            <>
-              <span className="text-stone-300">·</span>
-              <button
-                type="button"
-                onClick={selectAllDelhi}
-                className="font-bold text-stone-600 hover:underline cursor-pointer"
-              >
-                View All Delhi
-              </button>
-            </>
-          )}
-        </div>
-      </div>
-
-      {/* Cuisine */}
-      <div>
-        <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C] mb-3">
-          Cuisine
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {cuisines.map((c) => {
-            const on = selectedCuisine.toLowerCase() === c.toLowerCase();
-            return (
-              <button
-                key={c}
-                type="button"
-                onClick={() => setSelectedCuisine(on ? 'all' : c)}
-                className={`chipl text-xs min-h-[36px] px-3.5 py-1 cursor-pointer ${on ? 'on' : ''}`}
-              >
-                {c}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Budget */}
-      <div>
-        <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C] mb-3">
-          Budget for Two
-        </div>
-        <div className="grid grid-cols-3 gap-2 text-center">
-          {[
-            { label: '₹', val: '₹' as const, sub: '< ₹300' },
-            { label: '₹₹', val: '₹₹' as const, sub: '₹300-600' },
-            { label: '₹₹₹', val: '₹₹₹' as const, sub: '> ₹600' },
-          ].map((p) => {
-            const on = selectedPrice === p.val;
-            return (
-              <button
-                key={p.val}
-                type="button"
-                onClick={() => setSelectedPrice(on ? 'all' : p.val)}
-                className={`chipl text-sm justify-center min-h-[42px] font-bold cursor-pointer ${on ? 'on' : ''}`}
-              >
-                {p.label}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Dietary */}
-      <div>
-        <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C] mb-3">
-          Dietary
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {diets.map((d) => {
-            const on = selectedDiet === d;
-            return (
-              <button
-                key={d}
-                type="button"
-                onClick={() => setSelectedDiet(on ? 'all' : d)}
-                className={`chipl text-xs min-h-[36px] px-3.5 py-1 cursor-pointer ${on ? 'on' : ''}`}
-              >
-                {d}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Meal Time */}
-      <div>
-        <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C] mb-3">
-          Meal Selection
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {meals.map((m) => {
-            const on = selectedMeal.toLowerCase() === m.toLowerCase();
-            return (
-              <button
-                key={m}
-                type="button"
-                onClick={() => setSelectedMeal(on ? 'all' : m)}
-                className={`chipl text-xs min-h-[36px] px-3.5 py-1 cursor-pointer ${on ? 'on' : ''}`}
-              >
-                {m}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-      {/* Amenities */}
-      <div>
-        <div className="text-xs font-extrabold tracking-wider uppercase text-[#78716C] mb-3">
-          Amenities
-        </div>
-        <div className="flex flex-wrap gap-2">
-          {amenities.map((a) => {
-            const on = selectedAmenity === a;
-            return (
-              <button
-                key={a}
-                type="button"
-                onClick={() => setSelectedAmenity(on ? 'all' : a)}
-                className={`chipl text-xs min-h-[36px] px-3.5 py-1 cursor-pointer ${on ? 'on' : ''}`}
-              >
-                {a}
-              </button>
-            );
-          })}
-        </div>
-      </div>
-
-
-    </>
-  );
-
   const activeFiltersCount = 
     (!currentLocation.isAllDelhi ? 1 : 0) +
     (selectedCuisine !== 'all' ? 1 : 0) +
     (selectedPrice !== 'all' ? 1 : 0) +
     (selectedDiet !== 'all' ? 1 : 0) +
     (selectedMeal !== 'all' ? 1 : 0) +
-    (selectedAmenity !== 'all' ? 1 : 0);
+    (selectedAmenity !== 'all' ? 1 : 0) +
+    (minRating > 0 ? 1 : 0) +
+    (onlyOpenNow ? 1 : 0);
 
   return (
     <div className="w-full bg-[#FAF8F5] text-[#1C1917] min-h-screen">
@@ -805,16 +665,6 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
             </span>
             <ChevronDown className="w-3 h-3 text-stone-400 shrink-0" />
           </button>
-
-          {/* Mobile Filter Toggle */}
-          <button
-            type="button"
-            onClick={() => setMobileFilterOpen(!mobileFilterOpen)}
-            className="lg:hidden chipl min-h-[46px] sm:min-h-[56px] px-3.5 sm:px-4 rounded-2xl sm:rounded-[22px] font-bold text-xs sm:text-sm bg-white cursor-pointer"
-          >
-            <SlidersHorizontal className="w-4 h-4 mr-1.5" />
-            Filters {activeFiltersCount > 0 && `(${activeFiltersCount})`}
-          </button>
         </div>
 
         {/* Locality Active Bar (shows when specific neighborhood is selected) */}
@@ -840,19 +690,32 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           </div>
         )}
 
-        {/* Quick 1-Tap Cravings & Dietary HUD Strip */}
+        {/* Quick Top Filter Pills Bar (Essential Filters Only) */}
         <div className="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
             type="button"
             onClick={clearAllFilters}
             className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
-              activeFiltersCount === 0 && currentLocation.isAllDelhi
+              selectedDiet === 'all' && selectedPrice === 'all' && minRating === 0 && !onlyOpenNow && sortBy !== 'distance'
                 ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
                 : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
             }`}
           >
             🍽️ All ({restaurants.length || 770})
           </button>
+
+          <button
+            type="button"
+            onClick={() => setSortBy(sortBy === 'distance' ? 'rating' : 'distance')}
+            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+              sortBy === 'distance'
+                ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-sm'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+            }`}
+          >
+            📍 Near Me (GPS)
+          </button>
+
           <button
             type="button"
             onClick={() => setSelectedDiet(selectedDiet === 'Pure Veg' ? 'all' : 'Pure Veg')}
@@ -864,6 +727,19 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           >
             🌱 Pure Veg
           </button>
+
+          <button
+            type="button"
+            onClick={() => setMinRating(minRating >= 4.0 ? 0 : 4.0)}
+            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+              minRating >= 4.0
+                ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+            }`}
+          >
+            ⭐ 4.0+ Rated
+          </button>
+
           <button
             type="button"
             onClick={() => setSelectedPrice(selectedPrice === '₹' ? 'all' : '₹')}
@@ -873,19 +749,21 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
                 : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
             }`}
           >
-            💰 Budget (₹)
+            💰 Budget (&lt; ₹400)
           </button>
+
           <button
             type="button"
-            onClick={() => setSelectedMeal(selectedMeal === 'Late Night' ? 'all' : 'Late Night')}
+            onClick={() => setOnlyOpenNow(!onlyOpenNow)}
             className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
-              selectedMeal === 'Late Night'
+              onlyOpenNow
                 ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
                 : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
             }`}
           >
-            🌙 Late Night
+            ⏰ Open Now
           </button>
+
           <button
             type="button"
             onClick={() => setSelectedCuisine(selectedCuisine === 'Cafe' ? 'all' : 'Cafe')}
@@ -897,6 +775,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           >
             ☕ Cafes
           </button>
+
           <button
             type="button"
             onClick={() => setSelectedAmenity(selectedAmenity === 'Rooftop' ? 'all' : 'Rooftop')}
@@ -911,79 +790,11 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
         </div>
       </section>
 
-      {/* Main Content: Sidebar + Cards Grid */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-24 flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
-        {/* Desktop Left Filter Sidebar */}
-        <aside
-          aria-label="Filters"
-          className="hidden lg:flex w-72 bg-white border border-[#EFEAE2] rounded-[28px] p-6 flex-col gap-6 shrink-0 shadow-xs"
-        >
-          <div className="flex justify-between items-center pb-2 border-b border-[#E7E2DA]">
-            <h2 className="text-xl font-bold text-[#1C1917]">Filters</h2>
-            {activeFiltersCount > 0 && (
-              <button
-                type="button"
-                onClick={clearAllFilters}
-                className="text-xs font-bold text-[#D8350F] hover:underline cursor-pointer"
-              >
-                Clear all
-              </button>
-            )}
-          </div>
+      {/* Main Content: Clean Full-Width Cards Grid */}
+      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-24">
+        <div className="w-full">
 
-          {renderFilterContent()}
-        </aside>
 
-        {/* Mobile Filters Drawer Modal */}
-        {mobileFilterOpen && (
-          <div className="fixed inset-0 z-50 lg:hidden flex flex-col bg-white animate-fadeIn">
-            <div className="flex items-center justify-between p-4 border-b border-[#E7E2DA] bg-[#FAF8F5]">
-              <div className="flex items-center gap-2">
-                <SlidersHorizontal className="w-5 h-5 text-[#FF5A36]" />
-                <h3 className="font-heading font-extrabold text-lg text-[#1C1917]">Filters</h3>
-              </div>
-              <div className="flex items-center gap-3">
-                {activeFiltersCount > 0 && (
-                  <button
-                    type="button"
-                    onClick={clearAllFilters}
-                    className="text-xs font-bold text-[#D8350F] hover:underline cursor-pointer"
-                  >
-                    Clear all
-                  </button>
-                )}
-                <button
-                  type="button"
-                  onClick={() => setMobileFilterOpen(false)}
-                  className="w-9 h-9 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-600 flex items-center justify-center transition-colors cursor-pointer"
-                  aria-label="Close filters"
-                >
-                  <X className="w-4 h-4" />
-                </button>
-              </div>
-            </div>
-
-            <div className="flex-1 overflow-y-auto p-5 space-y-6">
-              {renderFilterContent()}
-            </div>
-
-            <div 
-              className="p-4 border-t border-[#E7E2DA] bg-white sticky bottom-0 shadow-lg"
-              style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
-            >
-              <button
-                type="button"
-                onClick={() => setMobileFilterOpen(false)}
-                className="w-full py-3.5 bg-[#1C1917] hover:bg-black text-white font-bold rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>Show {filteredRestaurants.length} Restaurants</span>
-              </button>
-            </div>
-          </div>
-        )}
-
-        {/* Right Cards Column */}
-        <div className="flex-1 min-w-0 w-full">
           {/* Matching Dishes Horizontal Scroll Strip */}
           {searchQuery.trim().length > 0 && matchingDishes.length > 0 && (
             <div className="mb-6 p-4 sm:p-5 bg-white border border-[#E7E2DA] rounded-[24px] shadow-xs">
@@ -1126,7 +937,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
 
           {/* Cards Grid */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="aspect-[16/10] bg-stone-200/60 rounded-[28px] animate-pulse" />
               ))}
@@ -1174,7 +985,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
               {displayedRestaurants.map((restaurant) => (
                 <RestaurantCard
                   key={restaurant.id}

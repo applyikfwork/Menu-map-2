@@ -10,7 +10,9 @@ import {
   Compass, 
   Utensils, 
   MapPin,
-  Check
+  Check,
+  Bookmark,
+  Heart
 } from 'lucide-react';
 import { Restaurant, MenuItem, PriceRange, DietaryOption, MealType } from '../types/database';
 import { api } from '../lib/supabase';
@@ -20,21 +22,45 @@ import { RestaurantCard } from '../components/RestaurantCard';
 import { FoodItemCard } from '../components/FoodItemCard';
 import { RestaurantCardSkeleton } from '../components/Skeleton';
 import { QuickFilterPills } from '../components/discovery/QuickFilterPills';
+import { getBookmarks, BookmarkStore } from '../lib/bookmarks';
 
 interface SearchProps {
   navigate: (path: string) => void;
   initialQuery?: string;
   initialCuisine?: string;
+  initialTab?: 'all' | 'restaurants' | 'dishes' | 'saved';
 }
 
-type TabMode = 'all' | 'restaurants' | 'dishes';
+type TabMode = 'all' | 'restaurants' | 'dishes' | 'saved';
 type SortOption = 'relevance' | 'rating' | 'distance' | 'price_low' | 'price_high' | 'newest';
 
-export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', initialCuisine = '' }) => {
+export const Search: React.FC<SearchProps> = ({ 
+  navigate, 
+  initialQuery = '', 
+  initialCuisine = '',
+  initialTab
+}) => {
+  // Read query params from URL if present
+  const urlTab = typeof window !== 'undefined' 
+    ? (new URLSearchParams(window.location.search).get('tab') as TabMode | null)
+    : null;
+
   const [query, setQuery] = useState(initialQuery);
-  const [tabMode, setTabMode] = useState<TabMode>('all');
+  const [tabMode, setTabMode] = useState<TabMode>(initialTab || urlTab || 'all');
+  const [savedSubTab, setSavedSubTab] = useState<'all' | 'places' | 'dishes'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [showFiltersMobile, setShowFiltersMobile] = useState(false);
+
+  // Bookmarks State for Saved tab integration
+  const [bookmarks, setBookmarks] = useState<BookmarkStore>(() => getBookmarks());
+
+  useEffect(() => {
+    const updateBookmarks = () => {
+      setBookmarks(getBookmarks());
+    };
+    window.addEventListener('menumap_bookmarks_updated', updateBookmarks);
+    return () => window.removeEventListener('menumap_bookmarks_updated', updateBookmarks);
+  }, []);
 
   // Data
   const [loading, setLoading] = useState(true);
@@ -83,6 +109,16 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
     }
   };
 
+  const savedRestaurants = useMemo(() => {
+    return restaurants.filter((r) => bookmarks.restaurants.includes(r.id));
+  }, [restaurants, bookmarks]);
+
+  const savedItems = useMemo(() => {
+    return menuItems.filter((i) => bookmarks.dishes.includes(i.id));
+  }, [menuItems, bookmarks]);
+
+  const savedCount = savedRestaurants.length + savedItems.length;
+
   // Derive unique lists for filter options
   const allCuisines = useMemo(() => {
     const set = new Set<string>();
@@ -109,17 +145,16 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
     return () => clearTimeout(timeout);
   }, [query, selectedCuisines, sortBy]);
 
-  // Filter Restaurants
+  // Upgraded Multi-factor Restaurant Search (Name, Cuisine, Locality, Landmark, Metro, Signature Dishes)
   const filteredRestaurants = useMemo(() => {
+    const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
     return restaurants.filter((r) => {
-      // Query match
-      if (query.trim()) {
-        const q = query.toLowerCase();
-        const matchesName = r.name.toLowerCase().includes(q);
-        const matchesCuisine = r.cuisine_types?.some((c) => c.toLowerCase().includes(q));
-        const matchesDesc = r.short_description?.toLowerCase().includes(q);
-        const matchesDish = r.known_for_dishes?.some((d) => d.toLowerCase().includes(q));
-        if (!matchesName && !matchesCuisine && !matchesDesc && !matchesDish) return false;
+      // Query match across multiple metadata points
+      if (tokens.length > 0) {
+        const rText = `${r.name} ${r.city || ''} ${r.address_line1 || ''} ${r.landmark || ''} ${r.metro_station || ''} ${(r.cuisine_types || []).join(' ')} ${(r.known_for_dishes || []).join(' ')} ${r.short_description || ''}`.toLowerCase();
+        const allMatch = tokens.every((token) => rText.includes(token));
+        if (!allMatch) return false;
       }
 
       // Cuisines
@@ -207,18 +242,27 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
     return list.sort((a, b) => (b.is_featured ? 1 : 0) - (a.is_featured ? 1 : 0) || b.rating_avg - a.rating_avg);
   }, [filteredRestaurants, sortBy, userCoords]);
 
-  // Filter Menu Items
+  // Restaurant Name Map for smart dish search
+  const restaurantNameMap = useMemo(() => {
+    const map = new Map<string, string>();
+    restaurants.forEach((r) => map.set(r.id, r.name.toLowerCase()));
+    return map;
+  }, [restaurants]);
+
+  // Upgraded Multi-factor Menu Items Search (Dish Name, Description, Category, Restaurant Name)
   const filteredItems = useMemo(() => {
+    const tokens = query.toLowerCase().trim().split(/\s+/).filter(Boolean);
+
     return menuItems.filter((item) => {
-      if (query.trim()) {
-        const q = query.toLowerCase();
-        const matchesName = item.name.toLowerCase().includes(q);
-        const matchesDesc = item.description?.toLowerCase().includes(q);
-        if (!matchesName && !matchesDesc) return false;
+      if (tokens.length > 0) {
+        const restName = restaurantNameMap.get(item.restaurant_id) || '';
+        const itemText = `${item.name} ${item.description || ''} ${(item.dietary_tags || []).join(' ')} ${restName}`.toLowerCase();
+        const allMatch = tokens.every((token) => itemText.includes(token));
+        if (!allMatch) return false;
       }
       return true;
     });
-  }, [menuItems, query]);
+  }, [menuItems, query, restaurantNameMap]);
 
   const handleTriggerNearMe = async () => {
     try {
@@ -471,6 +515,19 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
             >
               Dishes ({filteredItems.length})
             </button>
+            <button
+              onClick={() => setTabMode('saved')}
+              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 flex items-center gap-1.5 ${
+                tabMode === 'saved' ? 'bg-[#D8350F] text-white shadow-xs' : 'hover:text-[#D8350F]'
+              }`}
+            >
+              <span>❤️ Saved</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
+                tabMode === 'saved' ? 'bg-white/20 text-white' : 'bg-rose-100 text-[#D8350F]'
+              }`}>
+                {savedCount}
+              </span>
+            </button>
           </div>
 
           <button
@@ -496,7 +553,7 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
             { id: 'budget', label: 'Under ₹200', icon: 'budget', active: selectedPriceRanges.includes('₹') },
             { id: 'rating_4', label: '4.0+ Rated', icon: 'rating', active: minRating >= 4.0 },
             { id: 'open_now', label: 'Open Now', icon: 'open', active: onlyOpenNow },
-            { id: 'delivery', label: 'Delivery Available', icon: 'trending', active: onlyDelivery },
+            { id: 'saved_items', label: `Saved (${savedCount})`, icon: 'budget', active: tabMode === 'saved' },
           ]}
           onToggle={(id) => {
             if (id === 'near_me') {
@@ -513,8 +570,8 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
               setMinRating((prev) => (prev >= 4.0 ? 0 : 4.0));
             } else if (id === 'open_now') {
               setOnlyOpenNow((prev) => !prev);
-            } else if (id === 'delivery') {
-              setOnlyDelivery((prev) => !prev);
+            } else if (id === 'saved_items') {
+              setTabMode(tabMode === 'saved' ? 'all' : 'saved');
             }
           }}
         />
@@ -625,7 +682,9 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
             <span className="text-xs font-semibold text-slate-500">
               Showing{' '}
               <strong className="text-slate-800">
-                {tabMode === 'dishes'
+                {tabMode === 'saved'
+                  ? savedCount
+                  : tabMode === 'dishes'
                   ? filteredItems.length
                   : tabMode === 'restaurants'
                   ? sortedRestaurants.length
@@ -779,8 +838,129 @@ export const Search: React.FC<SearchProps> = ({ navigate, initialQuery = '', ini
                 </div>
               )}
 
+              {/* 3. Saved Bookmarks Section */}
+              {tabMode === 'saved' && (
+                <div className="space-y-6">
+                  {/* Saved Sub-filters: All, Cafes, Dishes */}
+                  <div className="flex items-center justify-between gap-3 border-b border-stone-200 pb-3">
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setSavedSubTab('all')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          savedSubTab === 'all'
+                            ? 'bg-[#D8350F] text-white shadow-xs'
+                            : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        }`}
+                      >
+                        All Saved ({savedCount})
+                      </button>
+                      <button
+                        onClick={() => setSavedSubTab('places')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          savedSubTab === 'places'
+                            ? 'bg-[#D8350F] text-white shadow-xs'
+                            : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        }`}
+                      >
+                        Cafes ({savedRestaurants.length})
+                      </button>
+                      <button
+                        onClick={() => setSavedSubTab('dishes')}
+                        className={`px-3 py-1.5 rounded-xl text-xs font-bold transition-all cursor-pointer ${
+                          savedSubTab === 'dishes'
+                            ? 'bg-[#D8350F] text-white shadow-xs'
+                            : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+                        }`}
+                      >
+                        Dishes ({savedItems.length})
+                      </button>
+                    </div>
+                  </div>
+
+                  {savedCount === 0 ? (
+                    <div className="bg-stone-50 border-2 border-dashed border-stone-200 rounded-3xl p-12 text-center space-y-4">
+                      <div className="w-16 h-16 rounded-3xl bg-rose-50 text-[#D8350F] flex items-center justify-center mx-auto shadow-inner">
+                        <Bookmark className="w-8 h-8" />
+                      </div>
+                      <div className="space-y-1.5 max-w-md mx-auto">
+                        <h3 className="font-heading font-extrabold text-xl text-stone-900">
+                          No Saved Cafes or Dishes Yet
+                        </h3>
+                        <p className="text-xs sm:text-sm text-stone-500 leading-relaxed">
+                          Whenever you find a cafe you want to visit or a dish you want to try, tap the bookmark icon to save it here for quick access with verified counter rates.
+                        </p>
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setTabMode('restaurants');
+                        }}
+                        className="btn bg-[#D8350F] hover:bg-[#b02b0c] text-white font-bold rounded-2xl text-xs sm:text-sm px-6 py-3 shadow-md transition-all active:scale-95 cursor-pointer inline-flex items-center gap-2"
+                      >
+                        <span>Explore Cafes Near You &rarr;</span>
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="space-y-8">
+                      {/* Saved Cafes */}
+                      {(savedSubTab === 'all' || savedSubTab === 'places') && savedRestaurants.length > 0 && (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2 text-xs font-extrabold text-stone-500 uppercase tracking-wider">
+                            <Compass className="w-4 h-4 text-[#D8350F]" />
+                            <span>Saved Cafes ({savedRestaurants.length})</span>
+                          </div>
+                          <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
+                            {savedRestaurants.map((restaurant) => (
+                              <RestaurantCard
+                                key={restaurant.id}
+                                restaurant={restaurant}
+                                navigate={navigate}
+                                userDistanceKm={
+                                  userCoords
+                                    ? calculateDistanceKm(
+                                        userCoords.latitude,
+                                        userCoords.longitude,
+                                        restaurant.latitude,
+                                        restaurant.longitude
+                                      )
+                                    : undefined
+                                }
+                                userCoords={userCoords}
+                              />
+                            ))}
+                          </div>
+                        </div>
+                      )}
+
+                      {/* Saved Dishes */}
+                      {(savedSubTab === 'all' || savedSubTab === 'dishes') && savedItems.length > 0 && (
+                        <div className="space-y-4">
+                          <div className="flex items-center gap-2 text-xs font-extrabold text-stone-500 uppercase tracking-wider pt-2">
+                            <Utensils className="w-4 h-4 text-teal-600" />
+                            <span>Saved Dishes ({savedItems.length})</span>
+                          </div>
+                          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                            {savedItems.map((dish) => {
+                              const rest = restaurants.find((r) => r.id === dish.restaurant_id);
+                              return (
+                                <FoodItemCard
+                                  key={dish.id}
+                                  item={dish}
+                                  restaurant={rest}
+                                  navigate={navigate}
+                                />
+                              );
+                            })}
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              )}
+
               {/* Total empty state when neither matches */}
-              {sortedRestaurants.length === 0 && filteredItems.length === 0 && (
+              {tabMode !== 'saved' && sortedRestaurants.length === 0 && filteredItems.length === 0 && (
                 <div className="bg-stone-50 border-2 border-dashed border-stone-200 rounded-3xl p-12 text-center space-y-4">
                   <div className="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto">
                     <SearchIcon className="w-7 h-7" />
