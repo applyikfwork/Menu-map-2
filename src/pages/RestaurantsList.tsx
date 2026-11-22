@@ -610,6 +610,26 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
             )}
           </div>
 
+          {/* Filter Option Button directly next to Search Bar */}
+          <button
+            type="button"
+            onClick={() => setMobileFilterOpen(true)}
+            className={`inline-flex items-center gap-2 min-h-[46px] sm:min-h-[56px] px-3.5 sm:px-5 rounded-2xl sm:rounded-[22px] font-bold text-xs sm:text-sm border shadow-xs transition-all active:scale-95 cursor-pointer shrink-0 ${
+              activeFiltersCount > 0
+                ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                : 'bg-white hover:bg-stone-50 text-stone-800 border-[#E7E2DA]'
+            }`}
+            title="Open comprehensive filters"
+          >
+            <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF5A36]" />
+            <span>Filters</span>
+            {activeFiltersCount > 0 && (
+              <span className="w-5 h-5 rounded-full bg-[#FF5A36] text-white text-[10px] font-black flex items-center justify-center">
+                {activeFiltersCount}
+              </span>
+            )}
+          </button>
+
           {/* Sort Dropdown */}
           <div className="relative">
             <button
@@ -935,9 +955,9 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
             </div>
           </div>
 
-          {/* Cards Grid */}
+          {/* Cards Grid: 2 Cafes Per Line */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
               {[...Array(6)].map((_, i) => (
                 <div key={i} className="aspect-[16/10] bg-stone-200/60 rounded-[28px] animate-pulse" />
               ))}
@@ -985,7 +1005,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
               {displayedRestaurants.map((restaurant) => (
                 <RestaurantCard
                   key={restaurant.id}
@@ -999,6 +1019,186 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           )}
         </div>
       </section>
+
+      {/* Comprehensive Filter Drawer Modal */}
+      {mobileFilterOpen && (
+        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 overflow-y-auto animate-in fade-in duration-200">
+          <div 
+            className="bg-white rounded-3xl max-w-lg w-full p-6 sm:p-7 shadow-2xl border border-stone-200 my-8 space-y-5 max-h-[90vh] overflow-y-auto text-left animate-in zoom-in-95 duration-200"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {/* Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-stone-100">
+              <div className="flex items-center gap-2">
+                <span className="p-1.5 rounded-lg bg-orange-100 text-[#D8350F]">
+                  <SlidersHorizontal className="w-4 h-4" />
+                </span>
+                <h3 className="font-heading font-black text-xl text-stone-900">
+                  Filter Restaurants
+                </h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="w-8 h-8 rounded-full bg-stone-100 hover:bg-stone-200 flex items-center justify-center text-stone-600 cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            {/* Dietary Preference */}
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-stone-500">Dietary</label>
+              <div className="flex flex-wrap gap-2">
+                {['all', 'Pure Veg', 'Halal', 'Jain', 'Vegan'].map((diet) => (
+                  <button
+                    key={diet}
+                    type="button"
+                    onClick={() => setSelectedDiet(diet)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selectedDiet === diet
+                        ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-xs'
+                        : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
+                    }`}
+                  >
+                    {diet === 'all' ? 'All Diets' : diet}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Price Budget */}
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-stone-500">Budget for Two</label>
+              <div className="grid grid-cols-4 gap-2">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: '₹', label: '< ₹300' },
+                  { id: '₹₹', label: '₹300–600' },
+                  { id: '₹₹₹', label: '₹600+' },
+                ].map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    onClick={() => setSelectedPrice(p.id as any)}
+                    className={`py-2 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selectedPrice === p.id
+                        ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-xs'
+                        : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
+                    }`}
+                  >
+                    {p.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Minimum Rating */}
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-stone-500">Rating</label>
+              <div className="flex flex-wrap gap-2">
+                {[
+                  { val: 0, label: 'All Ratings' },
+                  { val: 4.0, label: '★ 4.0 & Above' },
+                  { val: 4.5, label: '★ 4.5 & Above' },
+                ].map((r) => (
+                  <button
+                    key={r.val}
+                    type="button"
+                    onClick={() => setMinRating(r.val)}
+                    className={`px-3.5 py-1.5 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      minRating === r.val
+                        ? 'bg-amber-500 text-white border-amber-500 shadow-xs'
+                        : 'bg-stone-50 text-stone-700 border-stone-200 hover:bg-stone-100'
+                    }`}
+                  >
+                    {r.label}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Open Now Toggle */}
+            <div className="flex items-center justify-between p-3 rounded-2xl bg-stone-50 border border-stone-200">
+              <span className="text-xs font-bold text-stone-800">Show Open Cafes Only</span>
+              <button
+                type="button"
+                onClick={() => setOnlyOpenNow(!onlyOpenNow)}
+                className={`w-11 h-6 rounded-full transition-colors relative cursor-pointer ${
+                  onlyOpenNow ? 'bg-[#0F766E]' : 'bg-stone-300'
+                }`}
+              >
+                <span className={`block w-5 h-5 rounded-full bg-white shadow-xs transition-transform transform ${
+                  onlyOpenNow ? 'translate-x-5' : 'translate-x-0.5'
+                }`} />
+              </button>
+            </div>
+
+            {/* Cuisines */}
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-stone-500">Popular Cuisines</label>
+              <div className="flex flex-wrap gap-1.5 max-h-36 overflow-y-auto">
+                {cuisines.map((c) => (
+                  <button
+                    key={c}
+                    type="button"
+                    onClick={() => setSelectedCuisine(selectedCuisine === c ? 'all' : c)}
+                    className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selectedCuisine === c
+                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                        : 'bg-white text-stone-700 border-stone-200 hover:border-stone-400'
+                    }`}
+                  >
+                    {c}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Amenities & Vibes */}
+            <div className="space-y-2">
+              <label className="text-xs font-black uppercase tracking-wider text-stone-500">Vibe & Amenities</label>
+              <div className="flex flex-wrap gap-1.5">
+                {amenities.map((a) => (
+                  <button
+                    key={a}
+                    type="button"
+                    onClick={() => setSelectedAmenity(selectedAmenity === a ? 'all' : a)}
+                    className={`px-3 py-1 rounded-xl text-xs font-bold border transition-all cursor-pointer ${
+                      selectedAmenity === a
+                        ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
+                        : 'bg-white text-stone-700 border-stone-200 hover:border-stone-400'
+                    }`}
+                  >
+                    {a}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="flex items-center justify-between gap-3 pt-3 border-t border-stone-100">
+              <button
+                type="button"
+                onClick={() => {
+                  clearAllFilters();
+                  setMobileFilterOpen(false);
+                }}
+                className="text-xs font-bold text-stone-500 hover:text-stone-900 cursor-pointer"
+              >
+                Reset All
+              </button>
+              <button
+                type="button"
+                onClick={() => setMobileFilterOpen(false)}
+                className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold px-6 py-2.5 rounded-xl shadow-xs cursor-pointer"
+              >
+                Show {displayedRestaurants.length} Results
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

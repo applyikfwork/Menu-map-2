@@ -12,7 +12,8 @@ import {
   MapPin,
   Check,
   Bookmark,
-  Heart
+  Heart,
+  Dices
 } from 'lucide-react';
 import { Restaurant, MenuItem, PriceRange, DietaryOption, MealType } from '../types/database';
 import { api } from '../lib/supabase';
@@ -45,11 +46,48 @@ export const Search: React.FC<SearchProps> = ({
     ? (new URLSearchParams(window.location.search).get('tab') as TabMode | null)
     : null;
 
+  const CURATED_SEARCH_IDEAS = [
+    'Momos in Majnu Ka Tila',
+    'Artisan Cold Brew',
+    'Butter Chicken in Old Delhi',
+    'Chur Chur Naan',
+    'Rooftop Cafes in Hudson Lane',
+    'Late Night Shakes in Satya Niketan',
+    'Woodfired Sourdough Pizza',
+    'Authentic South Indian Dosa',
+    'Pocket Friendly Thali',
+    'Korean Fried Chicken & Boba',
+    'Specialty Pour Over Coffee',
+    'Soya Chaap Roll',
+    'Belgian Waffles & Sundaes',
+    'Loaded Fries in North Campus',
+    'Connaught Place Heritage Cafes',
+    'Dimsums & Bao',
+    'Craft Burgers & Shakes',
+    'Amritsari Kulcha with Chole'
+  ];
+
   const [query, setQuery] = useState(initialQuery);
   const [tabMode, setTabMode] = useState<TabMode>(initialTab || urlTab || 'all');
   const [savedSubTab, setSavedSubTab] = useState<'all' | 'places' | 'dishes'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
-  const [showFiltersMobile, setShowFiltersMobile] = useState(false);
+  const [showFiltersDrawer, setShowFiltersDrawer] = useState(false);
+
+  // Dynamic Randomly Suggested Search Keywords
+  const [suggestedKeywords, setSuggestedKeywords] = useState<string[]>(() => {
+    const shuffled = [...CURATED_SEARCH_IDEAS].sort(() => 0.5 - Math.random());
+    return shuffled.slice(0, 6);
+  });
+  const [isShufflingKeywords, setIsShufflingKeywords] = useState(false);
+
+  const handleShuffleKeywords = () => {
+    setIsShufflingKeywords(true);
+    setTimeout(() => {
+      const shuffled = [...CURATED_SEARCH_IDEAS].sort(() => 0.5 - Math.random());
+      setSuggestedKeywords(shuffled.slice(0, 6));
+      setIsShufflingKeywords(false);
+    }, 300);
+  };
 
   // Bookmarks State for Saved tab integration
   const [bookmarks, setBookmarks] = useState<BookmarkStore>(() => getBookmarks());
@@ -297,6 +335,28 @@ export const Search: React.FC<SearchProps> = ({
     onlyOpenNow ||
     onlyDelivery;
 
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (selectedCuisines.length > 0) count += selectedCuisines.length;
+    if (selectedMealTypes.length > 0) count += selectedMealTypes.length;
+    if (selectedPriceRanges.length > 0) count += selectedPriceRanges.length;
+    if (minRating > 0) count++;
+    if (selectedDietary.length > 0) count += selectedDietary.length;
+    if (selectedFacilities.length > 0) count += selectedFacilities.length;
+    if (onlyOpenNow) count++;
+    if (onlyDelivery) count++;
+    return count;
+  }, [
+    selectedCuisines,
+    selectedMealTypes,
+    selectedPriceRanges,
+    minRating,
+    selectedDietary,
+    selectedFacilities,
+    onlyOpenNow,
+    onlyDelivery,
+  ]);
+
   const renderFilterContent = () => (
     <>
       {/* Quick Toggles */}
@@ -467,9 +527,9 @@ export const Search: React.FC<SearchProps> = ({
   );
 
   return (
-    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+    <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
       
-      {/* Top Search Bar */}
+      {/* 1. Top Search Bar with Adjacent Filters & Tab Modes */}
       <div className="bg-white rounded-[28px] p-3 sm:p-4 border border-[#E7E2DA] shadow-xs flex flex-col md:flex-row items-center gap-3">
         <div className="flex-1 flex items-center gap-3 px-3 w-full">
           <SearchIcon className="w-5 h-5 text-[#78716C] shrink-0" />
@@ -477,21 +537,26 @@ export const Search: React.FC<SearchProps> = ({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search cafes, restaurants, pastas, thalis, coffee..."
-            className="w-full bg-transparent text-[#1C1917] placeholder-stone-400 text-base font-medium outline-none"
+            placeholder="Search cafes, dishes, hubs, thalis, coffee..."
+            className="w-full bg-transparent text-[#1C1917] placeholder-stone-400 text-sm sm:text-base font-semibold outline-none"
           />
           {query && (
-            <button onClick={() => setQuery('')} className="p-1 hover:bg-stone-100 rounded-full text-stone-400">
+            <button
+              type="button"
+              onClick={() => setQuery('')}
+              className="p-1 hover:bg-stone-100 rounded-full text-stone-400 cursor-pointer"
+            >
               <X className="w-4 h-4" />
             </button>
           )}
         </div>
 
-        {/* Filter Trigger on Mobile & Tabs on Desktop */}
+        {/* Action Buttons: Filters Trigger + Tab Switcher */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between w-full md:w-auto gap-2 border-t md:border-t-0 pt-2 md:pt-0 border-stone-100">
           {/* Tab Selector */}
           <div className="flex items-center bg-[#F5F1EB] p-1 rounded-2xl text-xs font-bold text-[#57534E] overflow-x-auto no-scrollbar whitespace-nowrap max-w-full">
             <button
+              type="button"
               onClick={() => setTabMode('all')}
               className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 ${
                 tabMode === 'all' ? 'bg-[#1C1917] text-white shadow-xs' : 'hover:text-[#1C1917]'
@@ -500,6 +565,7 @@ export const Search: React.FC<SearchProps> = ({
               All ({filteredRestaurants.length + filteredItems.length})
             </button>
             <button
+              type="button"
               onClick={() => setTabMode('restaurants')}
               className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 ${
                 tabMode === 'restaurants' ? 'bg-[#1C1917] text-white shadow-xs' : 'hover:text-[#1C1917]'
@@ -508,6 +574,7 @@ export const Search: React.FC<SearchProps> = ({
               Places ({filteredRestaurants.length})
             </button>
             <button
+              type="button"
               onClick={() => setTabMode('dishes')}
               className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 ${
                 tabMode === 'dishes' ? 'bg-[#1C1917] text-white shadow-xs' : 'hover:text-[#1C1917]'
@@ -516,6 +583,7 @@ export const Search: React.FC<SearchProps> = ({
               Dishes ({filteredItems.length})
             </button>
             <button
+              type="button"
               onClick={() => setTabMode('saved')}
               className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 flex items-center gap-1.5 ${
                 tabMode === 'saved' ? 'bg-[#D8350F] text-white shadow-xs' : 'hover:text-[#D8350F]'
@@ -530,22 +598,64 @@ export const Search: React.FC<SearchProps> = ({
             </button>
           </div>
 
+          {/* Adjacent Filter Button */}
           <button
-            onClick={() => setShowFiltersMobile(!showFiltersMobile)}
-            className={`lg:hidden flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-2xl text-xs font-bold border transition-colors shrink-0 ${
+            type="button"
+            onClick={() => setShowFiltersDrawer(true)}
+            className={`flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-2xl text-xs font-black border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
               hasActiveFilters
-                ? 'bg-[#FF5A36]/10 text-[#FF5A36] border-[#FF5A36]/30'
-                : 'bg-white text-stone-700 border-[#E7E2DA]'
+                ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
+                : 'bg-[#FAF8F5] hover:bg-stone-100 text-stone-800 border-[#E7E2DA]'
             }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Filters</span>
+            {hasActiveFilters && (
+              <span className="w-5 h-5 rounded-full bg-white text-[#FF5A36] text-[10px] font-black flex items-center justify-center">
+                {activeFiltersCount}
+              </span>
+            )}
           </button>
         </div>
       </div>
 
-      {/* Modern Quick-Filter Pills Strip */}
-      <div className="-mt-4 space-y-2">
+      {/* 2. Dynamic Randomly Suggested Search Keywords Strip */}
+      <div className="-mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/80 border border-[#E7E2DA] rounded-2xl p-2.5 sm:px-4 shadow-2xs">
+        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1">
+          <span className="text-[11px] font-black text-stone-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
+            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
+            <span>Suggested:</span>
+          </span>
+          {suggestedKeywords.map((kw) => (
+            <button
+              key={kw}
+              type="button"
+              onClick={() => setQuery(kw)}
+              className={`px-3 py-1 rounded-full text-xs font-bold border transition-all shrink-0 cursor-pointer ${
+                query.toLowerCase() === kw.toLowerCase()
+                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                  : 'bg-[#FAF8F5] text-stone-700 border-[#E7E2DA] hover:bg-orange-50 hover:border-[#FF5A36]/40 hover:text-[#FF5A36]'
+              }`}
+            >
+              {kw}
+            </button>
+          ))}
+        </div>
+
+        {/* Shuffle Ideas Button */}
+        <button
+          type="button"
+          onClick={handleShuffleKeywords}
+          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer transition-colors active:scale-95 self-end sm:self-auto"
+          title="Shuffle new search ideas"
+        >
+          <Dices className={`w-3.5 h-3.5 text-amber-600 ${isShufflingKeywords ? 'animate-spin' : ''}`} />
+          <span>🎲 Shuffle Ideas</span>
+        </button>
+      </div>
+
+      {/* 3. Modern Quick-Filter Pills Strip */}
+      <div className="space-y-2">
         <QuickFilterPills
           filters={[
             { id: 'near_me', label: 'Near Me (GPS)', icon: 'near', active: sortBy === 'distance' },
@@ -607,77 +717,68 @@ export const Search: React.FC<SearchProps> = ({
         </div>
       </div>
 
-      {/* Main Layout: Filters sidebar + Results */}
-      <div className="grid grid-cols-1 lg:grid-cols-4 gap-8 items-start">
-        
-        {/* Filters Sidebar (Desktop) */}
-        <aside className="hidden lg:block bg-white rounded-3xl p-6 border border-[#E7E2DA] shadow-xs space-y-6">
-          <div className="flex items-center justify-between pb-4 border-b border-stone-100">
-            <div className="flex items-center gap-2">
-              <SlidersHorizontal className="w-4 h-4 text-[#FF5A36]" />
-              <h3 className="font-heading font-extrabold text-base text-[#1C1917]">Filters</h3>
-            </div>
-            {hasActiveFilters && (
-              <button
-                onClick={clearAllFilters}
-                className="text-xs font-bold text-[#FF5A36] hover:underline"
-              >
-                Reset all
-              </button>
-            )}
-          </div>
-          {renderFilterContent()}
-        </aside>
-
-        {/* Mobile Filters Drawer Modal */}
-        {showFiltersMobile && (
-          <div className="fixed inset-0 z-50 lg:hidden flex flex-col bg-white animate-fade-in">
-            <div className="flex items-center justify-between p-4 border-b border-stone-200 bg-[#FAF8F5]">
+      {/* 4. Slide-Out Filter Drawer Modal (Both Desktop & Mobile) */}
+      {showFiltersDrawer && (
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/50 backdrop-blur-xs animate-fade-in">
+          <div className="w-full max-w-md h-full bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between p-5 border-b border-[#E7E2DA] bg-[#FAF8F5]">
               <div className="flex items-center gap-2">
                 <SlidersHorizontal className="w-5 h-5 text-[#FF5A36]" />
-                <h3 className="font-heading font-extrabold text-lg text-[#1C1917]">Filters</h3>
+                <h3 className="font-heading font-black text-lg text-[#1C1917]">Filters</h3>
+                {hasActiveFilters && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#FF5A36] text-white text-[11px] font-black">
+                    {activeFiltersCount}
+                  </span>
+                )}
               </div>
               <div className="flex items-center gap-3">
                 {hasActiveFilters && (
                   <button
+                    type="button"
                     onClick={clearAllFilters}
-                    className="text-xs font-bold text-[#FF5A36] hover:underline"
+                    className="text-xs font-bold text-[#FF5A36] hover:underline cursor-pointer"
                   >
                     Reset all
                   </button>
                 )}
                 <button
-                  onClick={() => setShowFiltersMobile(false)}
-                  className="p-2 hover:bg-stone-200/60 rounded-full text-stone-600 transition-colors"
+                  type="button"
+                  onClick={() => setShowFiltersDrawer(false)}
+                  className="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
                   aria-label="Close filters"
                 >
-                  <X className="w-5 h-5" />
+                  <X className="w-4 h-4" />
                 </button>
               </div>
             </div>
 
+            {/* Scrollable Filter Controls */}
             <div className="flex-1 overflow-y-auto p-5 space-y-6">
               {renderFilterContent()}
             </div>
 
-            <div 
-              className="p-4 border-t border-stone-200 bg-white sticky bottom-0 shadow-lg"
+            {/* Drawer Footer */}
+            <div
+              className="p-4 border-t border-[#E7E2DA] bg-[#FAF8F5] sticky bottom-0 shadow-lg"
               style={{ paddingBottom: 'max(16px, env(safe-area-inset-bottom))' }}
             >
               <button
-                onClick={() => setShowFiltersMobile(false)}
-                className="w-full py-3.5 bg-[#14110F] hover:bg-black text-white font-bold rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
+                type="button"
+                onClick={() => setShowFiltersDrawer(false)}
+                className="w-full py-3.5 bg-[#1C1917] hover:bg-black text-white font-black text-sm rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Show {filteredRestaurants.length + filteredItems.length} Results</span>
               </button>
             </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* Results Area */}
-        <main className="lg:col-span-3 space-y-6">
-          
-          {/* Controls Bar: Sort + Grid/List Toggle */}
+      {/* 5. Full-Width Main Results Area */}
+      <main className="w-full space-y-6">
+        
+        {/* Controls Bar: Sort + Grid/List Toggle */}
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-white p-3.5 rounded-2xl border border-stone-200/80 shadow-2xs">
             <span className="text-xs font-semibold text-slate-500">
               Showing{' '}
@@ -733,7 +834,7 @@ export const Search: React.FC<SearchProps> = ({
 
           {/* Results Loading Skeleton */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
               {[1, 2, 3, 4, 5, 6].map((n) => (
                 <RestaurantCardSkeleton key={n} />
               ))}
@@ -755,7 +856,7 @@ export const Search: React.FC<SearchProps> = ({
                     <div
                       className={
                         viewMode === 'grid'
-                          ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6'
+                          ? 'grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7'
                           : 'space-y-4'
                       }
                     >
@@ -909,7 +1010,7 @@ export const Search: React.FC<SearchProps> = ({
                             <Compass className="w-4 h-4 text-[#D8350F]" />
                             <span>Saved Cafes ({savedRestaurants.length})</span>
                           </div>
-                          <div className={viewMode === 'grid' ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6' : 'space-y-4'}>
+                          <div className={viewMode === 'grid' ? 'grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7' : 'space-y-4'}>
                             {savedRestaurants.map((restaurant) => (
                               <RestaurantCard
                                 key={restaurant.id}
@@ -986,8 +1087,6 @@ export const Search: React.FC<SearchProps> = ({
           )}
 
         </main>
-      </div>
-
     </div>
   );
 };

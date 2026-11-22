@@ -55,6 +55,7 @@ import { MealCravingStories } from '../components/discovery/MealCravingStories';
 import { QuickFilterPills, FilterOption } from '../components/discovery/QuickFilterPills';
 import { useToast } from '../components/Toast';
 import { toggleBookmark, isBookmarked } from '../lib/bookmarks';
+import { getSmartDishImage } from '../lib/dishImageRegistry';
 
 interface HomeProps {
   navigate: (path: string) => void;
@@ -100,9 +101,6 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
 
   // Filter tabs for restaurants
   const [restaurantFilter, setRestaurantFilter] = useState<'All' | 'Pure Veg' | 'Rooftop' | 'Late night' | 'Budget'>('All');
-
-  // Selected Dish Spotlight
-  const [selectedSpotlightIndex, setSelectedSpotlightIndex] = useState(0);
 
   // Real-time Meal context (Breakfast, Lunch, Evening, Dinner, Late Night)
   const mealContext = useMemo(() => getDynamicMealContext(), []);
@@ -207,15 +205,6 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
     });
   }, [locationRestaurants, restaurantFilter]);
 
-  // Multi-Factor Live Hero Ticket for active location (Warm & Cream UI Card)
-  const heroTicketData = useMemo(() => {
-    const candidatePool = locationRestaurants.length > 0 ? locationRestaurants : restaurants;
-    return getLiveHeroTicket(candidatePool, menuItems, userCoords);
-  }, [locationRestaurants, restaurants, menuItems, userCoords]);
-
-  const heroRestaurant = heroTicketData.restaurant;
-  const heroTicketItems = heroTicketData.items;
-
   // Dishes available in this active location / top cafes
   const activeLocationDishes = useMemo(() => {
     const topAreaRestIds = new Set(locationRestaurants.slice(0, 15).map((r) => r.id));
@@ -243,6 +232,7 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           desc: 'Crunchy golden panko coating with spiced cottage cheese stuffing and fire-roasted garlic dip.',
           gradient: gradients[0],
           isVeg: true,
+          imageUrl: getSmartDishImage('Crispy Kurkure Paneer Momos', 'Momos'),
         },
         {
           id: 'demo-2',
@@ -256,6 +246,7 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           desc: 'Layered Nutella fudge, vanilla soft-serve, roasted hazelnuts and whole Ferrero Rocher chocolates.',
           gradient: gradients[1],
           isVeg: true,
+          imageUrl: getSmartDishImage('Ferrero Rocher Monster Shake', 'Beverages'),
         },
         {
           id: 'demo-3',
@@ -269,6 +260,7 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           desc: 'Double-fried crisp potato fingers tossed in African bird’s eye seasoning with bubbling melted cheddar.',
           gradient: gradients[2],
           isVeg: true,
+          imageUrl: getSmartDishImage('Cheesy Peri Peri Fries Platter', 'Sides'),
         },
         {
           id: 'demo-4',
@@ -282,11 +274,12 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           desc: 'Crushed Italian plum tomatoes, dairy cream, fresh basil baked under a thick golden mozzarella crust.',
           gradient: gradients[3],
           isVeg: true,
+          imageUrl: getSmartDishImage('Baked Pink Sauce Penne', 'Pastas'),
         },
       ];
     }
 
-    return pool.slice(0, 4).map((item, idx) => {
+    return pool.slice(0, 6).map((item, idx) => {
       const rest = restaurants.find((r) => r.id === item.restaurant_id);
       const appPrice = Math.round(item.price * 1.34 + 32);
       const savingsAmt = Math.max(20, appPrice - item.price);
@@ -301,260 +294,111 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
         counterPrice: item.price,
         appPrice,
         savings: `Save ₹${savingsAmt} (${savingsPct}%)`,
-        desc: item.description || `Freshly prepared ${item.name} at verified in-store counter pricing with 0% middleman markup.`,
+        desc: item.description || `Freshly prepared ${item.name} at verified in-store counter pricing.`,
         gradient: gradients[idx % gradients.length],
         isVeg: item.dietary_tags?.includes('Veg') ?? true,
+        imageUrl: getSmartDishImage(item.name, undefined, item.image_url),
       };
     });
   }, [areaRestaurants, menuItems, restaurants, activeAreaName]);
 
-  const currentSpotlight = activeLocationDishes[selectedSpotlightIndex] || activeLocationDishes[0];
-
   return (
     <div className="w-full bg-[#FAF8F5] text-[#1C1917] overflow-hidden selection:bg-[#FFE0D6] selection:text-[#9A2208]">
       {/* ========================================================
-          1. WARM, HIGH-CONVERTING HERO SECTION (HERO 2.0)
+          1. CLEAN, MODERN DISCOVERY HERO
       ======================================================== */}
-      <section className="relative bg-gradient-to-b from-[#F5EFEB] via-[#FAF8F5] to-[#FAF8F5] border-b border-[#E7E2DA] pt-6 sm:pt-8 pb-16 sm:pb-24">
+      <section className="relative bg-gradient-to-b from-[#F5EFEB] via-[#FAF8F5] to-[#FAF8F5] border-b border-[#E7E2DA] pt-8 sm:pt-12 pb-12 sm:pb-16">
         {/* Soft Organic Ambience Glows */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -right-20 -top-32 w-[650px] h-[650px] rounded-full bg-[radial-gradient(circle,rgba(255,90,54,0.12),transparent_65%)]"
+          className="pointer-events-none absolute -right-20 -top-32 w-[650px] h-[650px] rounded-full bg-[radial-gradient(circle,rgba(255,90,54,0.10),transparent_65%)]"
         />
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute -left-32 top-1/2 -translate-y-1/2 w-[550px] h-[550px] rounded-full bg-[radial-gradient(circle,rgba(15,118,110,0.08),transparent_65%)]"
+          className="pointer-events-none absolute -left-32 top-1/2 -translate-y-1/2 w-[550px] h-[550px] rounded-full bg-[radial-gradient(circle,rgba(15,118,110,0.06),transparent_65%)]"
         />
 
         <div className="relative max-w-[1280px] mx-auto px-4 sm:px-8">
-          {/* Hero Two-Column Grid: Left Content + Right Interactive Live Counter Ticket */}
-          <div className="pt-8 sm:pt-12 grid grid-cols-1 lg:grid-cols-12 gap-10 items-center">
-            {/* Left Hero Content */}
-            <div className="lg:col-span-7 text-left">
-              {/* Dynamic Real-Time Meal Badge & Trust Pill */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E7E2DA] shadow-xs text-xs font-bold text-[#0F766E] flex-wrap">
-                <span className="w-2 h-2 rounded-full bg-[#2DD4BF] animate-pulse shrink-0"></span>
-                <span className="text-[#0F766E] font-black">{mealContext.badge}</span>
-                <span className="text-stone-300">·</span>
-                <span className="text-[#57534E]">100% Real Counter Menus</span>
-                <span className="text-stone-300 hidden sm:inline">·</span>
-                <span className="text-[#D8350F] font-black hidden sm:inline">0% App Markup</span>
-              </div>
+          <div className="max-w-3xl text-left">
+            {/* Active Location Indicator Pill */}
+            <button
+              type="button"
+              onClick={openLocationModal}
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E7E2DA] shadow-xs text-xs font-bold text-stone-700 hover:border-stone-400 transition-all cursor-pointer group"
+              title="Click to change your neighborhood"
+            >
+              <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse shrink-0"></span>
+              <span className="text-stone-500 font-medium">Exploring:</span>
+              <span className="text-[#D8350F] font-black group-hover:underline">{activeAreaName}</span>
+              <span className="text-[10px] text-stone-400 font-semibold bg-stone-100 px-1.5 py-0.5 rounded">Change ▾</span>
+            </button>
 
-              {/* Headline */}
-              <h1 className="hd mt-5 text-3xl sm:text-5xl lg:text-[56px] font-black text-[#1C1917] leading-[1.08] tracking-tight">
-                Eat at <span className="text-[#FF5A36]">exact counter prices.</span><br />
-                Skip delivery app markups.
-              </h1>
+            {/* Editorial Headline */}
+            <h1 className="hd mt-4 text-3xl sm:text-5xl lg:text-6xl font-black text-[#1C1917] leading-[1.1] tracking-tight">
+              Discover top cafes &amp; food in <span className="text-[#FF5A36]">{activeAreaName}</span>
+            </h1>
 
-              {/* Subhead */}
-              <p className="mt-4 text-base sm:text-lg text-[#57534E] leading-relaxed max-w-xl font-normal">
-                Menu Maps gives you direct access to 100% verified in-store counter menus in <strong className="text-[#1C1917] font-bold">{activeAreaName}</strong>. Check prices before walking in, or place orders straight to the cafe over WhatsApp.
-              </p>
+            {/* Clean Subtitle */}
+            <p className="mt-3 text-sm sm:text-base lg:text-lg text-[#57534E] leading-relaxed max-w-2xl font-normal">
+              Find verified dine-in counter menus, compare popular dishes, and discover neighborhood dining spots near you.
+            </p>
 
-              {/* Universal Menu & Dish Search Card */}
-              <div className="mt-7 bg-white rounded-3xl p-3 sm:p-3.5 shadow-xl border border-[#E7E2DA] max-w-xl">
-                <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2">
-                  <div className="flex-1 flex items-center gap-3 px-4 min-h-[54px] rounded-2xl bg-[#FAF8F5] border border-transparent focus-within:border-[#FF5A36]/40 transition-colors">
-                    <Search className="w-5 h-5 text-[#78716C] shrink-0" />
-                    <input
-                      type="text"
-                      value={searchQuery}
-                      onChange={(e) => setSearchQuery(e.target.value)}
-                      placeholder={`Search momos, monster shakes, BYD, ${activeAreaName.split(/[\s,/]+/)[0]}…`}
-                      className="flex-1 min-w-0 bg-transparent text-[#1C1917] placeholder:text-stone-400 text-sm sm:text-base outline-none font-medium"
-                    />
-                    {searchQuery && (
-                      <button
-                        type="button"
-                        onClick={() => setSearchQuery('')}
-                        className="text-xs font-bold text-stone-400 hover:text-stone-700 px-1 cursor-pointer"
-                      >
-                        Clear
-                      </button>
-                    )}
-                  </div>
-                  <button
-                    type="submit"
-                    className="btn bg-[#D8350F] hover:bg-[#FF5A36] text-white min-h-[54px] px-8 rounded-2xl font-extrabold text-sm sm:text-base shrink-0 w-full sm:w-auto cursor-pointer shadow-md transition-all active:scale-95"
-                  >
-                    Find menus
-                  </button>
-                </form>
-
-                {/* Instant Tap Cravings Strip */}
-                <div className="mt-3 pt-2.5 border-t border-[#E7E2DA]/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-                  <span className="text-[10px] font-extrabold tracking-wider uppercase text-[#78716C] shrink-0 mr-1">
-                    Try:
-                  </span>
-                  {[
-                    { label: '🥟 Momos', query: 'Momos' },
-                    { label: '🥤 Shakes', query: 'Shake' },
-                    { label: '🫓 Chur Chur Naan', query: 'Naan' },
-                    { label: '🍟 Loaded Fries', query: 'Fries' },
-                    { label: '☕ Artisan Coffee', query: 'Coffee' },
-                    { label: '🌿 Pure Veg', query: 'Veg' },
-                    { label: '🌙 Late Night', query: 'Late Night' },
-                  ].map((chip) => (
+            {/* Universal Menu & Dish Search Card */}
+            <div className="mt-6 bg-white rounded-3xl p-2.5 sm:p-3 shadow-xl border border-[#E7E2DA] max-w-2xl">
+              <form onSubmit={handleSearchSubmit} className="flex flex-col sm:flex-row gap-2">
+                <div className="flex-1 flex items-center gap-3 px-4 min-h-[52px] rounded-2xl bg-[#FAF8F5] border border-transparent focus-within:border-[#FF5A36]/40 transition-colors">
+                  <Search className="w-5 h-5 text-[#78716C] shrink-0" />
+                  <input
+                    type="text"
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    placeholder={`Search cafes, momos, coffee, ${activeAreaName.split(/[\s,/]+/)[0]}…`}
+                    className="flex-1 min-w-0 bg-transparent text-[#1C1917] placeholder:text-stone-400 text-sm sm:text-base outline-none font-medium"
+                  />
+                  {searchQuery && (
                     <button
-                      key={chip.label}
                       type="button"
-                      onClick={() => {
-                        setSearchQuery(chip.query);
-                        navigate(`/search?q=${encodeURIComponent(chip.query)}`);
-                      }}
-                      className="text-xs px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-orange-50 hover:text-[#D8350F] text-[#44403C] font-bold whitespace-nowrap transition-colors shrink-0 cursor-pointer"
+                      onClick={() => setSearchQuery('')}
+                      className="text-xs font-bold text-stone-400 hover:text-stone-700 px-1 cursor-pointer"
                     >
-                      {chip.label}
+                      Clear
                     </button>
-                  ))}
+                  )}
                 </div>
-              </div>
+                <button
+                  type="submit"
+                  className="btn bg-[#D8350F] hover:bg-[#FF5A36] text-white min-h-[52px] px-8 rounded-2xl font-extrabold text-sm sm:text-base shrink-0 w-full sm:w-auto cursor-pointer shadow-md transition-all active:scale-95"
+                >
+                  Find menus
+                </button>
+              </form>
 
-              {/* 1-Tap Mood & Dietary Triage */}
-              <div className="mt-5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+              {/* Instant Tap Cravings Strip */}
+              <div className="mt-2.5 pt-2 border-t border-[#E7E2DA]/70 flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+                <span className="text-[10px] font-extrabold tracking-wider uppercase text-[#78716C] shrink-0 mr-1">
+                  Try:
+                </span>
                 {[
-                  { label: '🍽️ All Cafes', filter: 'All' },
-                  { label: '🌱 100% Pure Veg', filter: 'Pure Veg' },
-                  { label: '💰 Budget Under ₹400', filter: 'Budget' },
-                  { label: '🌙 Open Late Night', filter: 'Late night' },
-                  { label: '🌆 Rooftop Ambience', filter: 'Rooftop' },
-                ].map((mood) => {
-                  const isActive = restaurantFilter === mood.filter;
-                  return (
-                    <button
-                      key={mood.label}
-                      type="button"
-                      onClick={() => {
-                        setRestaurantFilter(mood.filter as any);
-                        const el = document.getElementById('cafes');
-                        if (el) el.scrollIntoView({ behavior: 'smooth' });
-                      }}
-                      className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
-                        isActive
-                          ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
-                          : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
-                      }`}
-                    >
-                      {mood.label}
-                    </button>
-                  );
-                })}
-              </div>
-
-              {/* 3 Quick Benefit Metrics */}
-              <div className="mt-6 flex flex-wrap items-center gap-6 text-xs sm:text-sm font-semibold text-[#57534E]">
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0">
-                    <Check className="w-3.5 h-3.5 stroke-[3]" />
-                  </div>
-                  <span>{restaurants.length > 0 ? `${restaurants.length}+ Verified Delhi Cafes` : '770+ Verified Delhi Cafes'}</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-full bg-orange-100 text-[#D8350F] flex items-center justify-center shrink-0">
-                    <Percent className="w-3.5 h-3.5 stroke-[3]" />
-                  </div>
-                  <span>Save 25–40% vs Food Apps</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-5 h-5 rounded-full bg-teal-100 text-[#0F766E] flex items-center justify-center shrink-0">
-                    <Phone className="w-3.5 h-3.5" />
-                  </div>
-                  <span>Direct WhatsApp Ordering</span>
-                </div>
-              </div>
-            </div>
-
-            {/* Right Hero Visual: Authentic Clean Counter Price Ticket */}
-            <div className="lg:col-span-5 flex justify-center">
-              <div className="relative w-full max-w-[390px] group transition-all duration-300">
-                {/* Clean Verified Badge Top */}
-                <div className="inline-flex items-center gap-1.5 mb-2.5 sm:absolute sm:-top-4 sm:-left-3 z-20 bg-[#0F766E] text-white font-extrabold text-[11px] tracking-wider uppercase px-3.5 py-1.5 rounded-xl shadow-md">
-                  <ShieldCheck className="w-3.5 h-3.5" />
-                  <span>Real Dine-In Receipt</span>
-                </div>
-
-                {/* Main Receipt Card */}
-                <div className="bg-white rounded-3xl p-6 sm:p-7 shadow-[0_20px_50px_rgba(0,0,0,0.08)] border border-[#E7E2DA] relative overflow-hidden">
-                  <div className="flex justify-between items-start gap-3">
-                    <div className="min-w-0">
-                      <div className="text-[11px] font-extrabold tracking-wider uppercase text-[#78716C]">
-                        Counter Bill Ticket
-                      </div>
-                      <h3 className="hd mt-1 text-xl sm:text-2xl font-black text-[#1C1917] truncate">
-                        {heroRestaurant?.name || 'Top Verified Counter'}
-                      </h3>
-                      <div className="text-xs font-semibold text-[#78716C] mt-0.5 truncate">
-                        {heroRestaurant?.landmark || heroRestaurant?.city || activeAreaName}
-                      </div>
-                    </div>
-                    <span className="px-2.5 py-1 rounded-full bg-[#E6F4F1] text-[#0F766E] text-[11px] font-black shrink-0">
-                      ✓ Verified
-                    </span>
-                  </div>
-
-                  {/* Cut-out Receipt Perforation Line */}
-                  <div className="my-4 -mx-6 sm:-mx-7 border-t-2 border-dashed border-[#E7E2DA] relative">
-                    <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-[#F5EFEB]" />
-                    <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-[#F5EFEB]" />
-                  </div>
-
-                  {/* Itemized Counter Dishes */}
-                  <div className="flex flex-col gap-3.5">
-                    {heroTicketItems.slice(0, 3).map((item, idx) => (
-                      <div key={idx} className="flex justify-between items-start gap-3">
-                        <div className="min-w-0">
-                          <div className="font-bold text-sm text-[#1C1917] truncate leading-snug">
-                            {item.name}
-                          </div>
-                          <div className="text-[11px] text-[#78716C] mt-0.5 truncate">
-                            {item.rest} · <span className="line-through text-stone-400">App ₹{item.app}</span>
-                          </div>
-                        </div>
-                        <div className="hd text-base font-black text-[#D8350F] shrink-0">
-                          ₹{item.price}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  {/* Second Perforation Line */}
-                  <div className="my-4 -mx-6 sm:-mx-7 border-t-2 border-dashed border-[#E7E2DA] relative">
-                    <span className="absolute -left-3 -top-3 w-6 h-6 rounded-full bg-[#F5EFEB]" />
-                    <span className="absolute -right-3 -top-3 w-6 h-6 rounded-full bg-[#F5EFEB]" />
-                  </div>
-
-                  {/* Receipt Total & Real Diner Savings */}
-                  <div className="flex justify-between items-baseline">
-                    <div>
-                      <span className="text-[11px] font-bold text-[#78716C] uppercase tracking-wider">
-                        Counter Bill Total
-                      </span>
-                      <div className="text-xs text-[#0F766E] font-extrabold mt-0.5">
-                        You save ₹{heroTicketData.savingsTotal} vs food apps
-                      </div>
-                    </div>
-                    <span className="hd text-2xl sm:text-3xl font-black text-[#1C1917]">
-                      ₹{heroTicketData.counterTotal}
-                    </span>
-                  </div>
-
-                  {/* Action Link inside Ticket */}
+                  { label: '🥟 Momos', query: 'Momos' },
+                  { label: '🥤 Shakes', query: 'Shake' },
+                  { label: '🫓 Chur Chur Naan', query: 'Naan' },
+                  { label: '🍟 Loaded Fries', query: 'Fries' },
+                  { label: '☕ Artisan Coffee', query: 'Coffee' },
+                  { label: '🌿 Pure Veg', query: 'Veg' },
+                  { label: '🌙 Late Night', query: 'Late Night' },
+                ].map((chip) => (
                   <button
+                    key={chip.label}
                     type="button"
                     onClick={() => {
-                      if (heroRestaurant?.slug) {
-                        navigate(`/${heroRestaurant.slug}`);
-                      } else {
-                        navigate('/restaurants');
-                      }
+                      setSearchQuery(chip.query);
+                      navigate(`/search?q=${encodeURIComponent(chip.query)}`);
                     }}
-                    className="btn mt-4 w-full bg-[#0F766E] hover:bg-[#115E59] text-white min-h-[46px] text-xs sm:text-sm font-bold flex items-center justify-center gap-2 cursor-pointer active:scale-95 transition-all rounded-xl shadow-xs"
+                    className="text-xs px-2.5 py-1 rounded-xl bg-stone-100 hover:bg-orange-50 hover:text-[#D8350F] text-[#44403C] font-bold whitespace-nowrap transition-colors shrink-0 cursor-pointer"
                   >
-                    <span>View {heroRestaurant ? heroRestaurant.name.split(' ')[0] : 'counter'} menu & prices</span>
-                    <ArrowRight className="w-4 h-4" />
+                    {chip.label}
                   </button>
-                </div>
+                ))}
               </div>
             </div>
           </div>
@@ -643,9 +487,9 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
           </div>
         </div>
 
-        {/* Restaurant Cards Grid */}
+        {/* Restaurant Cards Grid: 2 Cafes Per Line */}
         {loading && areaRestaurants.length === 0 ? (
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
             {[...Array(6)].map((_, i) => (
               <div
                 key={i}
@@ -654,8 +498,8 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
             ))}
           </div>
         ) : areaRestaurants.length > 0 ? (
-          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
-            {areaRestaurants.slice(0, 9).map((restaurant) => {
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-2 gap-6 sm:gap-7">
+            {areaRestaurants.slice(0, 8).map((restaurant) => {
               const userDist = userCoords
                 ? calculateDistanceKm(userCoords.latitude, userCoords.longitude, restaurant.latitude, restaurant.longitude)
                 : undefined;
@@ -702,123 +546,88 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
       </section>
 
       {/* ========================================================
-          3. POPULAR COUNTER DISHES IN THIS LOCATION
+          3. POPULAR DISHES IN THIS LOCATION
       ======================================================== */}
       <section id="dishes" className="sec bg-white py-16 border-y border-[#E7E2DA]">
-        <div className="max-w-2xl">
-          <div className="eyebrow text-[#0F766E]">Counter Price Benchmark</div>
-          <h2 className="h2 mt-2">
-            Signature dishes in {activeAreaName}
-          </h2>
-          <p className="mt-1.5 text-sm text-[#78716C]">
-            Compare the exact in-store counter price against inflated food delivery apps before ordering.
-          </p>
+        <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
+          <div className="max-w-2xl">
+            <div className="eyebrow text-[#0F766E]">Trending Bites</div>
+            <h2 className="h2 mt-1 sm:mt-2">
+              Popular dishes in {activeAreaName}
+            </h2>
+            <p className="mt-1 text-xs sm:text-sm text-[#78716C] font-medium">
+              Top-rated local favorites with verified dine-in counter rates.
+            </p>
+          </div>
+          <button
+            type="button"
+            onClick={() => navigate('/dishes')}
+            className="text-xs sm:text-sm font-bold text-[#D8350F] hover:underline cursor-pointer flex items-center gap-1"
+          >
+            <span>Explore all dishes</span>
+            <ArrowRight className="w-4 h-4" />
+          </button>
         </div>
 
-        <div className="mt-8 flex flex-col lg:flex-row gap-6 items-stretch">
-          {/* Spotlight Card */}
-          <div className="flex-1 bg-[#1C1917] text-white rounded-[32px] p-7 sm:p-9 relative overflow-hidden flex flex-col justify-between shadow-xl">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {activeLocationDishes.slice(0, 6).map((dish) => (
             <div
-              aria-hidden="true"
-              className="absolute -right-20 -top-20 w-80 h-80 rounded-full bg-[radial-gradient(circle,rgba(255,90,54,0.35),transparent_70%)] pointer-events-none"
-            />
-            <div className="relative z-10">
-              <div className="flex flex-wrap gap-2">
-                <span className="px-3 py-1 rounded-full bg-[#FF5A36] text-[#1C1917] text-xs font-black uppercase tracking-wide">
-                  Dish Spotlight
-                </span>
-                <span className="px-3 py-1 rounded-full bg-white/15 text-[#5EEAD4] text-xs font-bold">
-                  {currentSpotlight.savings}
-                </span>
-              </div>
-
-              <h3 className="hd mt-5 text-2xl sm:text-3xl font-extrabold leading-tight text-white">
-                {currentSpotlight.name}
-              </h3>
-              <p className="mt-2 text-sm sm:text-base text-stone-300 leading-relaxed max-w-lg">
-                {currentSpotlight.desc}
-              </p>
-
-              <div className="mt-6 flex items-baseline gap-4">
-                <span className="hd text-4xl sm:text-5xl font-black text-white">
-                  ₹{currentSpotlight.counterPrice}
-                </span>
-                <span className="text-sm font-semibold text-stone-300">
-                  at {currentSpotlight.restaurant} · {currentSpotlight.area}
-                </span>
-              </div>
-
-              <div className="mt-2 text-xs text-stone-400">
-                Food delivery app price: <span className="line-through">₹{currentSpotlight.appPrice}</span> + packaging + delivery fee
-              </div>
-            </div>
-
-            <div className="mt-6 relative z-10 flex flex-wrap gap-3">
-              <button
-                onClick={() => navigate(`/search?q=${encodeURIComponent(currentSpotlight.name)}`)}
-                className="btn bg-white text-[#1C1917] hover:bg-stone-100 min-h-[46px] rounded-xl font-bold cursor-pointer"
-              >
-                Find counters near you
-              </button>
-              {currentSpotlight.restaurantSlug && (
-                <button
-                  onClick={() => navigate(`/${currentSpotlight.restaurantSlug}`)}
-                  className="btn bg-transparent border border-white/25 text-white hover:bg-white/10 min-h-[46px] rounded-xl font-bold cursor-pointer"
-                >
-                  View full menu →
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* Dish Selector List */}
-          <div className="flex-1 flex flex-col gap-3 justify-center">
-            {activeLocationDishes.map((dish, idx) => {
-              const isSelected = selectedSpotlightIndex === idx;
-              return (
-                <div
-                  key={idx}
-                  onClick={() => setSelectedSpotlightIndex(idx)}
-                  className={`p-4 sm:p-5 rounded-2xl border transition-all cursor-pointer flex items-center justify-between gap-4 ${
-                    isSelected
-                      ? 'bg-orange-50/60 border-[#FF5A36] shadow-sm ring-2 ring-[#FF5A36]/30'
-                      : 'bg-white border-[#E7E2DA] hover:border-stone-400'
-                  }`}
-                >
-                  <div className="flex items-center gap-3.5 min-w-0">
-                    <div
-                      className="w-12 h-12 rounded-xl shrink-0 flex items-center justify-center text-white font-black text-base shadow-xs"
-                      style={{ background: dish.gradient }}
-                    >
-                      ₹
-                    </div>
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        {dish.isVeg && (
-                          <span className="w-2 h-2 rounded-full bg-emerald-600 shrink-0"></span>
-                        )}
-                        <h4 className="font-bold text-base text-[#1C1917] truncate">
-                          {dish.name}
-                        </h4>
-                      </div>
-                      <p className="text-xs text-[#78716C] mt-0.5 truncate">
-                        {dish.restaurant} · {dish.area}
-                      </p>
-                    </div>
-                  </div>
-
-                  <div className="text-right shrink-0">
-                    <span className="hd text-xl font-black text-[#D8350F]">
-                      ₹{dish.counterPrice}
+              key={dish.id}
+              onClick={() => {
+                if (dish.restaurantSlug) {
+                  navigate(`/${dish.restaurantSlug}`);
+                } else {
+                  navigate(`/search?q=${encodeURIComponent(dish.name)}`);
+                }
+              }}
+              className="group bg-white rounded-3xl border border-[#E7E2DA] hover:border-[#FF5A36] p-4 sm:p-5 shadow-xs hover:shadow-lg transition-all cursor-pointer flex flex-col justify-between active:scale-[0.99]"
+            >
+              <div>
+                <div className="aspect-[16/10] rounded-2xl overflow-hidden bg-stone-100 relative mb-3.5 border border-stone-200">
+                  <img
+                    src={dish.imageUrl}
+                    alt={dish.name}
+                    className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                    loading="lazy"
+                  />
+                  <div className="absolute top-2.5 left-2.5 flex items-center gap-1.5">
+                    <span className={`w-3.5 h-3.5 rounded-[3px] border flex items-center justify-center shrink-0 ${
+                      dish.isVeg ? 'border-emerald-700 bg-white' : 'border-rose-700 bg-white'
+                    }`}>
+                      <span className={`w-1.5 h-1.5 rounded-full ${dish.isVeg ? 'bg-emerald-700' : 'bg-rose-700'}`} />
                     </span>
-                    <div className="text-[11px] font-bold text-[#0F766E]">
-                      {dish.savings}
-                    </div>
+                  </div>
+                  <div className="absolute bottom-2.5 right-2.5 bg-black/75 backdrop-blur-md px-2.5 py-1 rounded-xl text-white text-xs font-black">
+                    ₹{dish.counterPrice}
                   </div>
                 </div>
-              );
-            })}
-          </div>
+
+                <h3 className="font-heading font-black text-base sm:text-lg text-[#1C1917] group-hover:text-[#D8350F] transition-colors line-clamp-1">
+                  {dish.name}
+                </h3>
+                <p className="text-xs text-stone-500 mt-1 line-clamp-1 flex items-center gap-1">
+                  <span>at</span>
+                  <strong className="text-stone-700 font-bold">{dish.restaurant}</strong>
+                  <span>·</span>
+                  <span>{dish.area}</span>
+                </p>
+                {dish.desc && (
+                  <p className="text-xs text-stone-600 mt-2 line-clamp-2 leading-relaxed">
+                    {dish.desc}
+                  </p>
+                )}
+              </div>
+
+              <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between">
+                <span className="text-[11px] font-extrabold text-[#0F766E] bg-emerald-50 px-2 py-0.5 rounded-md border border-emerald-200/60">
+                  Verified In-Store
+                </span>
+                <span className="text-xs font-bold text-[#D8350F] flex items-center gap-1 group-hover:translate-x-0.5 transition-transform">
+                  View Menu <ChevronRight className="w-3.5 h-3.5" />
+                </span>
+              </div>
+            </div>
+          ))}
         </div>
       </section>
 

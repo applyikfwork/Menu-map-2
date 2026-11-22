@@ -127,6 +127,25 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
   const [dietaryFilter, setDietaryFilter] = useState<'all' | 'veg' | 'non_veg'>('all');
   const [sortBy, setSortBy] = useState<'popular' | 'random' | 'price_asc' | 'price_desc' | 'distance'>('popular');
   const [priceBracket, setPriceBracket] = useState<'all' | 'budget' | 'mid' | 'premium'>('all');
+  const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+
+  // Active filters counter
+  const activeFiltersCount = useMemo(() => {
+    let count = 0;
+    if (activeCategoryTab !== 'all') count++;
+    if (dietaryFilter !== 'all') count++;
+    if (priceBracket !== 'all') count++;
+    if (sortBy !== 'popular') count++;
+    return count;
+  }, [activeCategoryTab, dietaryFilter, priceBracket, sortBy]);
+
+  const clearAllFilters = () => {
+    setActiveCategoryTab('all');
+    setDietaryFilter('all');
+    setPriceBracket('all');
+    setSortBy('popular');
+    setSearchQuery('');
+  };
 
   // Randomizer & Shuffle State
   const [shuffleSeed, setShuffleSeed] = useState(0);
@@ -595,11 +614,11 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       />
 
       {/* ========================================================
-          3. COMMAND SEARCH, SHUFFLE & MULTI-FILTER TOOLBAR
+          3. SLEEK SEARCH, SHUFFLE & COLLAPSIBLE FILTER TOOLBAR
       ======================================================== */}
       <section className="max-w-[1280px] mx-auto px-4 sm:px-8 mt-6">
-        <div className="bg-white border border-[#E7E2DA] rounded-3xl p-4 sm:p-5 shadow-xs space-y-4">
-          <div className="flex flex-col md:flex-row items-center gap-3">
+        <div className="bg-white border border-[#E7E2DA] rounded-3xl p-3 sm:p-4 shadow-xs space-y-3">
+          <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Real-Time Dish Search Input with Live Character-by-Character Suggestions */}
             <div className="relative flex-1 w-full" ref={searchContainerRef}>
               <Search className="w-4 h-4 text-stone-400 absolute left-4 top-1/2 -translate-y-1/2 pointer-events-none" />
@@ -611,8 +630,8 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                   setSearchQuery(e.target.value);
                   setIsSearchFocused(true);
                 }}
-                placeholder={`Search dishes in ${activeAreaName} (e.g. Dal Makhani, Momos, Pizza, Cold Coffee)...`}
-                className="w-full pl-11 pr-10 py-3.5 rounded-2xl bg-[#FAF8F5] border border-[#E7E2DA] focus:border-[#FF5A36] focus:bg-white text-xs sm:text-sm font-bold text-stone-900 outline-none transition-all shadow-inner"
+                placeholder={`Search dishes in ${activeAreaName} (e.g. Momos, Dal Makhani, Pizza, Cold Coffee)...`}
+                className="w-full pl-11 pr-10 py-3 rounded-2xl bg-[#FAF8F5] border border-[#E7E2DA] focus:border-[#FF5A36] focus:bg-white text-xs sm:text-sm font-bold text-stone-900 outline-none transition-all shadow-inner"
               />
               {searchQuery && (
                 <button
@@ -675,147 +694,297 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
               )}
             </div>
 
-            {/* Quick Action Buttons: Shuffle + Sort Selector */}
-            <div className="flex items-center gap-2 w-full md:w-auto shrink-0 justify-between md:justify-start">
+            {/* Quick Action Buttons: Filters Button + Shuffle Button + Sort */}
+            <div className="flex items-center gap-2 w-full sm:w-auto shrink-0 justify-between sm:justify-start">
+              {/* Compact Collapsible Filters Icon Button */}
+              <button
+                type="button"
+                onClick={() => setIsFilterDrawerOpen(true)}
+                className={`px-3.5 py-2.5 rounded-2xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shadow-xs active:scale-95 ${
+                  activeFiltersCount > 0
+                    ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
+                    : 'bg-[#FAF8F5] hover:bg-stone-100 text-stone-800 border-[#E7E2DA]'
+                }`}
+                title="Open filters"
+              >
+                <SlidersHorizontal className="w-4 h-4" />
+                <span>Filters</span>
+                {activeFiltersCount > 0 && (
+                  <span className="w-5 h-5 rounded-full bg-white text-[#FF5A36] text-[10px] font-black flex items-center justify-center">
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </button>
+
               {/* Interactive "🎲 Shuffle Cravings" Button */}
               <button
                 type="button"
                 onClick={handleShuffleCravings}
-                className="btn bg-[#1C1917] hover:bg-stone-800 text-amber-300 hover:text-amber-200 border border-stone-800 px-3.5 py-2.5 rounded-xl text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all"
+                className="btn bg-[#1C1917] hover:bg-stone-800 text-amber-300 hover:text-amber-200 border border-stone-800 px-3.5 py-2.5 rounded-2xl text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all"
                 title="Randomly shuffle and discover fresh dishes in this area"
               >
                 <Dices className={`w-4 h-4 text-amber-400 ${isShuffling ? 'animate-spin' : ''}`} />
-                <span>🎲 Shuffle</span>
+                <span className="hidden sm:inline">🎲 Shuffle</span>
               </button>
 
               {/* Sort Selector Dropdown */}
               <div className="flex items-center gap-1.5">
-                <span className="text-xs font-bold text-stone-500 hidden sm:flex items-center gap-1">
-                  <ArrowUpDown className="w-3.5 h-3.5 text-[#FF5A36]" />
-                  <span>Sort:</span>
-                </span>
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="py-2.5 px-3 rounded-xl bg-[#FAF8F5] border border-[#E7E2DA] text-xs font-extrabold text-stone-800 outline-none cursor-pointer hover:border-stone-400 transition-colors"
+                  className="py-2.5 px-3 rounded-2xl bg-[#FAF8F5] border border-[#E7E2DA] text-xs font-extrabold text-stone-800 outline-none cursor-pointer hover:border-stone-400 transition-colors"
                 >
                   <option value="popular">🔥 Most In-Demand</option>
                   <option value="random">🎲 Random Cravings</option>
-                  <option value="price_asc">💰 Lowest Price First</option>
-                  <option value="price_desc">💎 Highest Price First</option>
-                  <option value="distance">📍 Closest Distance</option>
+                  <option value="price_asc">💰 Lowest Price</option>
+                  <option value="price_desc">💎 Highest Price</option>
+                  <option value="distance">📍 Closest</option>
                 </select>
               </div>
             </div>
           </div>
 
-          {/* Quick Trending Keywords Row */}
+          {/* Quick Craving Keywords Strip */}
           <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <span className="text-[11px] font-bold text-stone-400 shrink-0">Popular:</span>
-            {['Dal Makhani', 'Paneer', 'Momos', 'Cold Coffee', 'Pizza', 'Burger', 'Chaap', 'Thali'].map((kw) => (
-              <button
-                key={kw}
-                type="button"
-                onClick={() => setSearchQuery(kw)}
-                className={`px-2.5 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 ${
-                  searchQuery.toLowerCase() === kw.toLowerCase()
-                    ? 'bg-[#FF5A36] text-white shadow-xs'
-                    : 'bg-[#FAF8F5] text-stone-600 hover:bg-stone-200 border border-[#E7E2DA]'
-                }`}
-              >
-                {kw}
-              </button>
-            ))}
+            <span className="text-[11px] font-bold text-stone-400 shrink-0">Quick Cravings:</span>
+            {['All', 'Dal Makhani', 'Paneer', 'Momos', 'Cold Coffee', 'Pizza', 'Burger', 'Chaap', 'Biryani', 'Pasta', 'Waffles'].map((kw) => {
+              const isSelected = kw === 'All' ? !searchQuery : searchQuery.toLowerCase() === kw.toLowerCase();
+              return (
+                <button
+                  key={kw}
+                  type="button"
+                  onClick={() => setSearchQuery(kw === 'All' ? '' : kw)}
+                  className={`px-3 py-1 rounded-full text-xs font-bold transition-all cursor-pointer shrink-0 ${
+                    isSelected
+                      ? 'bg-[#1C1917] text-white shadow-xs'
+                      : 'bg-[#FAF8F5] text-stone-600 hover:bg-stone-200 border border-[#E7E2DA]'
+                  }`}
+                >
+                  {kw}
+                </button>
+              );
+            })}
           </div>
+        </div>
+      </section>
 
-          {/* Category & Dietary Filter Chips Row */}
-          <div className="flex flex-wrap items-center justify-between gap-3 pt-3 border-t border-[#E7E2DA]">
-            {/* Category Tabs */}
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <button
-                type="button"
-                onClick={() => setActiveCategoryTab('all')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  activeCategoryTab === 'all'
-                    ? 'bg-[#1C1917] text-white shadow-xs'
-                    : 'bg-[#FAF8F5] text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                All Cravings ({dishClusters.length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveCategoryTab('trending')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  activeCategoryTab === 'trending'
-                    ? 'bg-[#FF5A36] text-white shadow-xs'
-                    : 'bg-[#FAF8F5] text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                🔥 High Demand ({dishClusters.filter((c) => c.isTrending).length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveCategoryTab('budget')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  activeCategoryTab === 'budget'
-                    ? 'bg-emerald-600 text-white shadow-xs'
-                    : 'bg-[#FAF8F5] text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                💸 Pocket Steals &lt; ₹180 ({dishClusters.filter((c) => c.isBudgetSteal).length})
-              </button>
-
-              <button
-                type="button"
-                onClick={() => setActiveCategoryTab('gourmet')}
-                className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-all cursor-pointer ${
-                  activeCategoryTab === 'gourmet'
-                    ? 'bg-purple-600 text-white shadow-xs'
-                    : 'bg-[#FAF8F5] text-stone-600 hover:bg-stone-200'
-                }`}
-              >
-                💎 Gourmet Specialties ({dishClusters.filter((c) => c.isGourmet).length})
-              </button>
+      {/* ========================================================
+          FILTER DRAWER MODAL (OPENS ONLY WHEN FILTER ICON IS CLICKED)
+      ======================================================== */}
+      {isFilterDrawerOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-end bg-black/50 backdrop-blur-xs animate-fade-in">
+          <div className="w-full max-w-md h-full bg-white shadow-2xl flex flex-col justify-between overflow-hidden">
+            {/* Drawer Header */}
+            <div className="flex items-center justify-between p-5 border-b border-[#E7E2DA] bg-[#FAF8F5]">
+              <div className="flex items-center gap-2">
+                <SlidersHorizontal className="w-5 h-5 text-[#FF5A36]" />
+                <h3 className="font-heading font-black text-lg text-[#1C1917]">
+                  Filter Dishes &amp; Cravings
+                </h3>
+                {activeFiltersCount > 0 && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#FF5A36] text-white text-[11px] font-black">
+                    {activeFiltersCount}
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                {activeFiltersCount > 0 && (
+                  <button
+                    type="button"
+                    onClick={clearAllFilters}
+                    className="text-xs font-bold text-[#FF5A36] hover:underline"
+                  >
+                    Reset all
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => setIsFilterDrawerOpen(false)}
+                  className="w-8 h-8 rounded-full bg-stone-200 hover:bg-stone-300 text-stone-700 flex items-center justify-center transition-colors cursor-pointer"
+                  aria-label="Close filters"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
-            {/* Dietary Toggle */}
-            <div className="flex items-center gap-1.5 bg-[#FAF8F5] p-1 rounded-2xl border border-[#E7E2DA]">
+            {/* Drawer Body */}
+            <div className="flex-1 overflow-y-auto p-5 space-y-6">
+              {/* 1. Dietary Preference */}
+              <div>
+                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                  Dietary Preference
+                </h4>
+                <div className="grid grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setDietaryFilter('all')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border ${
+                      dietaryFilter === 'all'
+                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    All Items
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDietaryFilter('veg')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 ${
+                      dietaryFilter === 'veg'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <span>Pure Veg</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setDietaryFilter('non_veg')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 ${
+                      dietaryFilter === 'non_veg'
+                        ? 'bg-rose-600 text-white border-rose-600'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    <span className="w-2 h-2 rounded-full bg-rose-400" />
+                    <span>Non-Veg</span>
+                  </button>
+                </div>
+              </div>
+
+              {/* 2. Craving Collections */}
+              <div className="pt-4 border-t border-stone-100">
+                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                  Craving Collections
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategoryTab('all')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left ${
+                      activeCategoryTab === 'all'
+                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    All Cravings
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategoryTab('trending')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left flex items-center gap-1.5 ${
+                      activeCategoryTab === 'trending'
+                        ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    <Flame className="w-3.5 h-3.5" />
+                    <span>High Demand</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategoryTab('budget')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left ${
+                      activeCategoryTab === 'budget'
+                        ? 'bg-emerald-600 text-white border-emerald-600'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    💸 Pocket Steals &lt; ₹180
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setActiveCategoryTab('gourmet')}
+                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left ${
+                      activeCategoryTab === 'gourmet'
+                        ? 'bg-purple-600 text-white border-purple-600'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                    }`}
+                  >
+                    💎 Gourmet &gt; ₹300
+                  </button>
+                </div>
+              </div>
+
+              {/* 3. Counter Price Bracket */}
+              <div className="pt-4 border-t border-stone-100">
+                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                  Counter Rate Range
+                </h4>
+                <div className="grid grid-cols-2 gap-2">
+                  {[
+                    { id: 'all', label: 'Any Price' },
+                    { id: 'budget', label: 'Under ₹180 (Steals)' },
+                    { id: 'mid', label: '₹180 - ₹300 (Standard)' },
+                    { id: 'premium', label: '₹300+ (Specialty)' },
+                  ].map((p) => (
+                    <button
+                      key={p.id}
+                      type="button"
+                      onClick={() => setPriceBracket(p.id as any)}
+                      className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all text-left ${
+                        priceBracket === p.id
+                          ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                          : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                      }`}
+                    >
+                      {p.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* 4. Sort Order */}
+              <div className="pt-4 border-t border-stone-100">
+                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                  Sort Order
+                </h4>
+                <div className="space-y-1.5">
+                  {[
+                    { id: 'popular', label: '🔥 Most In-Demand in ' + activeAreaName },
+                    { id: 'price_asc', label: '💰 Lowest Counter Price First' },
+                    { id: 'price_desc', label: '💎 Highest Price First' },
+                    { id: 'distance', label: '📍 Closest Restaurant Distance' },
+                    { id: 'random', label: '🎲 Random Discovery Shuffle' },
+                  ].map((opt) => (
+                    <label
+                      key={opt.id}
+                      onClick={() => setSortBy(opt.id as any)}
+                      className={`flex items-center justify-between p-3 rounded-xl border cursor-pointer text-xs font-bold transition-all ${
+                        sortBy === opt.id
+                          ? 'bg-orange-50 border-[#FF5A36] text-[#FF5A36]'
+                          : 'bg-stone-50 border-stone-200 text-stone-700 hover:bg-stone-100'
+                      }`}
+                    >
+                      <span>{opt.label}</span>
+                      <input
+                        type="radio"
+                        name="dishSort"
+                        checked={sortBy === opt.id}
+                        onChange={() => setSortBy(opt.id as any)}
+                        className="accent-[#FF5A36]"
+                      />
+                    </label>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Drawer Footer */}
+            <div className="p-4 border-t border-[#E7E2DA] bg-[#FAF8F5]">
               <button
                 type="button"
-                onClick={() => setDietaryFilter('all')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer ${
-                  dietaryFilter === 'all' ? 'bg-white text-stone-900 shadow-xs' : 'text-stone-500 hover:text-stone-900'
-                }`}
+                onClick={() => setIsFilterDrawerOpen(false)}
+                className="w-full py-3.5 bg-[#FF5A36] hover:bg-[#D8350F] text-white font-black text-sm rounded-2xl shadow-md transition-all active:scale-[0.98] flex items-center justify-center gap-2 cursor-pointer"
               >
-                All
-              </button>
-              <button
-                type="button"
-                onClick={() => setDietaryFilter('veg')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                  dietaryFilter === 'veg' ? 'bg-emerald-600 text-white shadow-xs' : 'text-stone-600 hover:text-emerald-700'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-emerald-400" />
-                <span>Veg Only</span>
-              </button>
-              <button
-                type="button"
-                onClick={() => setDietaryFilter('non_veg')}
-                className={`px-2.5 py-1 rounded-xl text-xs font-bold transition-all cursor-pointer flex items-center gap-1 ${
-                  dietaryFilter === 'non_veg' ? 'bg-rose-600 text-white shadow-xs' : 'text-stone-600 hover:text-rose-700'
-                }`}
-              >
-                <span className="w-2 h-2 rounded-full bg-rose-400" />
-                <span>Non-Veg</span>
+                <span>Show {filteredClusters.length} Matching Dishes</span>
               </button>
             </div>
           </div>
         </div>
-      </section>
+      )}
 
       {/* ========================================================
           4. MAIN DISH COMPARISON CARDS GRID
@@ -863,7 +1032,7 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
             {filteredClusters.map((cluster) => {
               const savings = calculateCounterSavings(cluster.minPrice);
               const imageUrl = getSmartDishImage(
