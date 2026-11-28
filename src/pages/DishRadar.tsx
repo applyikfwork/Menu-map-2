@@ -25,6 +25,8 @@ import { getSmartDishImage } from '../lib/dishImageRegistry';
 import { calculateCounterSavings } from '../lib/engine/discoveryEngine';
 import { DishProfileStoryReel, StoryDishGroup } from '../components/discovery/DishProfileStoryReel';
 import { RestaurantAvailabilityDrawer, MatchingRestaurantSpot } from '../components/discovery/RestaurantAvailabilityDrawer';
+import { FoodItemCard } from '../components/FoodItemCard';
+import { DietaryMark } from '../components/ui/DietaryMark';
 import { updatePageSeo } from '../lib/seo';
 import { 
   getCombinedDishDemand, 
@@ -553,18 +555,17 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       {/* ========================================================
           1. HERO HEADER: STRICTLY DRIVEN BY NAVBAR LOCATION
       ======================================================== */}
-      <section className="bg-gradient-to-b from-[#F5EFEB] via-[#FAF8F5] to-[#FAF8F5] border-b border-[#E7E2DA] pt-6 sm:pt-10 pb-8">
-        <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+      <section className="bg-gradient-to-b from-[#F4EDE5] via-[#FAF8F5] to-[#FAF8F5] border-b border-[#EAE5DD] pt-6 sm:pt-10 pb-8">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Universal Location Context Pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#E7E2DA] shadow-xs text-xs font-bold text-stone-700 mb-3">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
+          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#EAE5DD] shadow-2xs text-xs font-semibold text-stone-700 mb-3">
+            <MapPin className="w-3.5 h-3.5 text-[#D8350F]" />
             <span>Showing verified dishes in</span>
-            <span className="text-[#D8350F] font-black">{activeAreaName}</span>
-            <span className="text-stone-400 font-normal hidden sm:inline">(synced with navbar location)</span>
+            <span className="text-[#1C1917] font-bold">{activeAreaName}</span>
           </div>
 
           {isExpandedFallback && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-bold text-amber-900 mb-3 ml-0 sm:ml-2">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 mb-3 ml-0 sm:ml-2">
               <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
               <span>Showing dishes in {activeAreaName} &amp; nearby popular Delhi NCR dining hubs</span>
             </div>
@@ -572,26 +573,26 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
 
           <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mt-1">
             <div>
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-5xl font-black text-[#1C1917] tracking-tight leading-[1.1]">
-                Craving a specific dish?<br />
-                <span className="text-[#FF5A36]">Compare all local counters &amp; prices.</span>
+              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[46px] font-bold text-[#1C1917] tracking-tight leading-[1.1]">
+                Compare local dish prices <br className="hidden sm:block" />
+                <span className="text-[#D8350F]">across verified counters.</span>
               </h1>
-              <p className="mt-2 text-sm sm:text-base text-[#57534E] max-w-2xl leading-relaxed">
-                Check which cafes in <strong className="text-[#1C1917]">{activeAreaName}</strong> serve your favorite food. Compare lowest to highest counter prices, view real menu rates, and skip delivery app surcharges.
+              <p className="mt-2.5 text-sm sm:text-base text-[#57534E] max-w-2xl leading-relaxed">
+                Check which cafes in <strong className="text-[#1C1917]">{activeAreaName}</strong> serve your favorite food. Compare lowest to highest counter rates and skip delivery app markups.
               </p>
             </div>
 
             {/* Quick Summary Pill Box */}
-            <div className="shrink-0 flex items-center gap-3 bg-white border border-[#E7E2DA] rounded-2xl p-3 sm:p-4 shadow-xs">
-              <div className="w-10 h-10 rounded-xl bg-orange-100 text-[#D8350F] flex items-center justify-center font-black">
+            <div className="shrink-0 flex items-center gap-3 bg-white border border-[#EAE5DD] rounded-[18px] p-3.5 shadow-2xs">
+              <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#D8350F] flex items-center justify-center">
                 <Utensils className="w-5 h-5" />
               </div>
               <div>
-                <span className="font-heading font-black text-xl text-[#1C1917] block leading-none">
+                <span className="font-heading font-bold text-xl text-[#1C1917] block leading-none price-num">
                   {dishClusters.length}
                 </span>
-                <span className="text-[11px] font-bold text-stone-500">
-                  Dishes across {areaRestaurants.length} local cafes
+                <span className="text-[11px] font-medium text-[#6B6560]">
+                  Dishes across {areaRestaurants.length} cafes
                 </span>
               </div>
             </div>
@@ -616,8 +617,8 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       {/* ========================================================
           3. SLEEK SEARCH, SHUFFLE & COLLAPSIBLE FILTER TOOLBAR
       ======================================================== */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 mt-6">
-        <div className="bg-white border border-[#E7E2DA] rounded-3xl p-3 sm:p-4 shadow-xs space-y-3">
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 mt-6">
+        <div className="bg-white border border-[#EAE5DD] rounded-[20px] p-3 sm:p-4 shadow-2xs space-y-3">
           <div className="flex flex-col sm:flex-row items-center gap-3">
             {/* Real-Time Dish Search Input with Live Character-by-Character Suggestions */}
             <div className="relative flex-1 w-full" ref={searchContainerRef}>
@@ -631,7 +632,7 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                   setIsSearchFocused(true);
                 }}
                 placeholder={`Search dishes in ${activeAreaName} (e.g. Momos, Dal Makhani, Pizza, Cold Coffee)...`}
-                className="w-full pl-11 pr-10 py-3 rounded-2xl bg-[#FAF8F5] border border-[#E7E2DA] focus:border-[#FF5A36] focus:bg-white text-xs sm:text-sm font-bold text-stone-900 outline-none transition-all shadow-inner"
+                className="w-full pl-11 pr-10 py-3 rounded-[14px] bg-[#FAF8F5] border border-[#EAE5DD] focus:border-[#D8350F]/40 focus:bg-white text-xs sm:text-sm font-medium text-stone-900 outline-none transition-all"
               />
               {searchQuery && (
                 <button
@@ -700,31 +701,31 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
               <button
                 type="button"
                 onClick={() => setIsFilterDrawerOpen(true)}
-                className={`px-3.5 py-2.5 rounded-2xl text-xs font-extrabold flex items-center gap-2 cursor-pointer transition-all border shadow-xs active:scale-95 ${
+                className={`px-3.5 py-2.5 rounded-[14px] text-xs font-semibold flex items-center gap-2 cursor-pointer transition-all border shadow-2xs active:scale-95 ${
                   activeFiltersCount > 0
-                    ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
-                    : 'bg-[#FAF8F5] hover:bg-stone-100 text-stone-800 border-[#E7E2DA]'
+                    ? 'bg-[#D8350F] text-white border-[#D8350F]'
+                    : 'bg-[#FAF8F5] hover:bg-stone-100 text-stone-800 border-[#EAE5DD]'
                 }`}
                 title="Open filters"
               >
                 <SlidersHorizontal className="w-4 h-4" />
                 <span>Filters</span>
                 {activeFiltersCount > 0 && (
-                  <span className="w-5 h-5 rounded-full bg-white text-[#FF5A36] text-[10px] font-black flex items-center justify-center">
+                  <span className="w-5 h-5 rounded-full bg-white text-[#D8350F] text-[10px] font-bold flex items-center justify-center price-num">
                     {activeFiltersCount}
                   </span>
                 )}
               </button>
 
-              {/* Interactive "🎲 Shuffle Cravings" Button */}
+              {/* Clean Shuffle Button */}
               <button
                 type="button"
                 onClick={handleShuffleCravings}
-                className="btn bg-[#1C1917] hover:bg-stone-800 text-amber-300 hover:text-amber-200 border border-stone-800 px-3.5 py-2.5 rounded-2xl text-xs font-black flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition-all"
+                className="bg-[#1C1917] hover:bg-stone-800 text-white border border-stone-800 px-3.5 py-2.5 rounded-[14px] text-xs font-semibold flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95 transition-all"
                 title="Randomly shuffle and discover fresh dishes in this area"
               >
-                <Dices className={`w-4 h-4 text-amber-400 ${isShuffling ? 'animate-spin' : ''}`} />
-                <span className="hidden sm:inline">🎲 Shuffle</span>
+                <Dices className={`w-4 h-4 text-[#FF8A6B] ${isShuffling ? 'animate-spin' : ''}`} />
+                <span className="hidden sm:inline">Shuffle</span>
               </button>
 
               {/* Sort Selector Dropdown */}
@@ -732,13 +733,13 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                 <select
                   value={sortBy}
                   onChange={(e) => setSortBy(e.target.value as any)}
-                  className="py-2.5 px-3 rounded-2xl bg-[#FAF8F5] border border-[#E7E2DA] text-xs font-extrabold text-stone-800 outline-none cursor-pointer hover:border-stone-400 transition-colors"
+                  className="py-2.5 px-3 rounded-[14px] bg-[#FAF8F5] border border-[#EAE5DD] text-xs font-semibold text-stone-800 outline-none cursor-pointer hover:border-stone-400 transition-colors"
                 >
-                  <option value="popular">🔥 Most In-Demand</option>
-                  <option value="random">🎲 Random Cravings</option>
-                  <option value="price_asc">💰 Lowest Price</option>
-                  <option value="price_desc">💎 Highest Price</option>
-                  <option value="distance">📍 Closest</option>
+                  <option value="popular">Most Popular</option>
+                  <option value="random">Random Discovery</option>
+                  <option value="price_asc">Lowest Price</option>
+                  <option value="price_desc">Highest Price</option>
+                  <option value="distance">Closest First</option>
                 </select>
               </div>
             </div>
@@ -830,25 +831,25 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => setDietaryFilter('veg')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border flex items-center justify-center gap-1.5 cursor-pointer ${
                       dietaryFilter === 'veg'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                        ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-emerald-400" />
+                    <DietaryMark variant="veg" size="sm" />
                     <span>Pure Veg</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => setDietaryFilter('non_veg')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border flex items-center justify-center gap-1.5 ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border flex items-center justify-center gap-1.5 cursor-pointer ${
                       dietaryFilter === 'non_veg'
-                        ? 'bg-rose-600 text-white border-rose-600'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                        ? 'bg-rose-700 text-white border-rose-700'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                     }`}
                   >
-                    <span className="w-2 h-2 rounded-full bg-rose-400" />
+                    <DietaryMark variant="non_veg" size="sm" />
                     <span>Non-Veg</span>
                   </button>
                 </div>
@@ -856,17 +857,17 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
 
               {/* 2. Craving Collections */}
               <div className="pt-4 border-t border-stone-100">
-                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2.5">
                   Craving Collections
                 </h4>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setActiveCategoryTab('all')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border text-left cursor-pointer ${
                       activeCategoryTab === 'all'
                         ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                     }`}
                   >
                     All Cravings
@@ -874,10 +875,10 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => setActiveCategoryTab('trending')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left flex items-center gap-1.5 ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border text-left flex items-center gap-1.5 cursor-pointer ${
                       activeCategoryTab === 'trending'
-                        ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                        ? 'bg-[#D8350F] text-white border-[#D8350F]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                     }`}
                   >
                     <Flame className="w-3.5 h-3.5" />
@@ -886,31 +887,31 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                   <button
                     type="button"
                     onClick={() => setActiveCategoryTab('budget')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border text-left cursor-pointer ${
                       activeCategoryTab === 'budget'
-                        ? 'bg-emerald-600 text-white border-emerald-600'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                        ? 'bg-[#0F766E] text-white border-[#0F766E]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                     }`}
                   >
-                    💸 Pocket Steals &lt; ₹180
+                    Pocket Steals (&lt; ₹180)
                   </button>
                   <button
                     type="button"
                     onClick={() => setActiveCategoryTab('gourmet')}
-                    className={`py-2 px-3 rounded-xl text-xs font-bold transition-all border text-left ${
+                    className={`py-2 px-3 rounded-xl text-xs font-semibold transition-all border text-left cursor-pointer ${
                       activeCategoryTab === 'gourmet'
-                        ? 'bg-purple-600 text-white border-purple-600'
-                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                        ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                        : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                     }`}
                   >
-                    💎 Gourmet &gt; ₹300
+                    Gourmet (&gt; ₹300)
                   </button>
                 </div>
               </div>
 
               {/* 3. Counter Price Bracket */}
               <div className="pt-4 border-t border-stone-100">
-                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2.5">
                   Counter Rate Range
                 </h4>
                 <div className="grid grid-cols-2 gap-2">
@@ -924,10 +925,10 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                       key={p.id}
                       type="button"
                       onClick={() => setPriceBracket(p.id as any)}
-                      className={`py-2 px-3 rounded-xl text-xs font-bold border transition-all text-left ${
+                      className={`py-2 px-3 rounded-xl text-xs font-semibold border transition-all text-left cursor-pointer ${
                         priceBracket === p.id
                           ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                          : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#E7E2DA]'
+                          : 'bg-stone-50 hover:bg-stone-100 text-stone-700 border-[#EAE5DD]'
                       }`}
                     >
                       {p.label}
@@ -938,16 +939,16 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
 
               {/* 4. Sort Order */}
               <div className="pt-4 border-t border-stone-100">
-                <h4 className="text-xs font-extrabold text-stone-500 uppercase tracking-wider mb-2.5">
+                <h4 className="text-xs font-bold text-stone-500 uppercase tracking-wider mb-2.5">
                   Sort Order
                 </h4>
                 <div className="space-y-1.5">
                   {[
-                    { id: 'popular', label: '🔥 Most In-Demand in ' + activeAreaName },
-                    { id: 'price_asc', label: '💰 Lowest Counter Price First' },
-                    { id: 'price_desc', label: '💎 Highest Price First' },
-                    { id: 'distance', label: '📍 Closest Restaurant Distance' },
-                    { id: 'random', label: '🎲 Random Discovery Shuffle' },
+                    { id: 'popular', label: 'Most Popular in ' + activeAreaName },
+                    { id: 'price_asc', label: 'Lowest Counter Price First' },
+                    { id: 'price_desc', label: 'Highest Price First' },
+                    { id: 'distance', label: 'Closest Restaurant Distance' },
+                    { id: 'random', label: 'Random Discovery Shuffle' },
                   ].map((opt) => (
                     <label
                       key={opt.id}
@@ -987,35 +988,35 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       )}
 
       {/* ========================================================
-          4. MAIN DISH COMPARISON CARDS GRID
+          4. MAIN DISH COMPARISON CARDS GRID (UNIFIED FOODITEMCARD)
       ======================================================== */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 mt-8">
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 mt-8">
         <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2">
-            <h2 className="font-heading font-black text-xl sm:text-2xl text-[#1C1917]">
+          <div className="flex items-center gap-2.5">
+            <h2 className="font-heading font-bold text-xl sm:text-2xl text-[#1C1917]">
               Verified Dishes in {activeAreaName}
             </h2>
-            <span className="px-2.5 py-0.5 rounded-full bg-stone-200 text-stone-800 text-xs font-black">
+            <span className="px-2.5 py-0.5 rounded-full bg-stone-200/80 text-stone-800 text-xs font-bold price-num">
               {filteredClusters.length}
             </span>
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs text-stone-500 font-bold hidden sm:inline">
-              Showing in-store counter MRPs
+            <span className="text-xs text-[#6B6560] font-medium hidden sm:inline">
+              Verified in-store counter rates
             </span>
           </div>
         </div>
 
         {filteredClusters.length === 0 ? (
-          <div className="text-center py-16 px-4 bg-white rounded-3xl border border-[#E7E2DA] max-w-lg mx-auto">
-            <div className="w-14 h-14 rounded-2xl bg-orange-100 text-[#FF5A36] flex items-center justify-center mx-auto mb-3">
+          <div className="text-center py-16 px-4 bg-white rounded-[20px] border border-[#EAE5DD] max-w-lg mx-auto">
+            <div className="w-14 h-14 rounded-2xl bg-orange-50 text-[#D8350F] flex items-center justify-center mx-auto mb-3">
               <Search className="w-6 h-6" />
             </div>
-            <h3 className="font-heading font-black text-lg text-stone-900">
+            <h3 className="font-heading font-bold text-lg text-[#1C1917]">
               No dishes found matching your filter
             </h3>
-            <p className="text-xs text-stone-500 mt-1">
+            <p className="text-xs text-[#6B6560] mt-1">
               Try adjusting your search query, price bracket, or dietary preference.
             </p>
             <button
@@ -1026,7 +1027,7 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
                 setActiveCategoryTab('all');
                 setPriceBracket('all');
               }}
-              className="btn bg-[#FF5A36] text-white text-xs font-bold px-4 py-2 rounded-xl mt-4 cursor-pointer"
+              className="btn bg-[#D8350F] text-white text-xs font-bold px-5 py-2.5 mt-4 cursor-pointer"
             >
               Reset Filters
             </button>
@@ -1035,108 +1036,34 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
             {filteredClusters.map((cluster) => {
               const savings = calculateCounterSavings(cluster.minPrice);
-              const imageUrl = getSmartDishImage(
-                cluster.name,
-                cluster.category,
-                cluster.sampleDish.image_url
-              );
+              const priceLabel =
+                cluster.maxPrice > cluster.minPrice
+                  ? `₹${cluster.minPrice}–₹${cluster.maxPrice}`
+                  : `₹${cluster.minPrice}`;
+              const badgeLabel = cluster.isTrending
+                ? 'High Demand'
+                : cluster.sampleDish.is_must_try
+                ? 'Must Try'
+                : undefined;
 
               return (
-                <div
+                <FoodItemCard
                   key={cluster.id}
-                  onClick={() => handleDishClick(cluster)}
-                  className={`rounded-3xl bg-white border p-5 shadow-xs hover:shadow-md transition-all cursor-pointer flex flex-col justify-between group relative overflow-hidden active:scale-[0.99] ${
-                    cluster.isJustClicked
-                      ? 'border-[#FF5A36] ring-2 ring-[#FF5A36]/30'
-                      : 'border-[#E7E2DA] hover:border-[#FF5A36]'
+                  item={cluster.sampleDish}
+                  navigate={navigate}
+                  onCardClick={() => handleDishClick(cluster)}
+                  customSubtitle={`Available at ${cluster.spots.length} ${
+                    cluster.spots.length === 1 ? 'cafe' : 'cafes'
+                  } in ${activeAreaName}`}
+                  customPriceText={priceLabel}
+                  customBadgeText={badgeLabel}
+                  customFooterLeft={`Save ~₹${savings.totalSavings} vs apps`}
+                  customFooterCta={`Compare ${cluster.spots.length} ${
+                    cluster.spots.length === 1 ? 'cafe' : 'cafes'
                   }`}
-                >
-                  <div>
-                    {/* Top Row: Dish Image + Title + Category */}
-                    <div className="flex items-start gap-4">
-                      {/* Circular Food Thumbnail */}
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden shrink-0 bg-stone-100 border border-stone-200 relative group-hover:scale-105 transition-transform duration-300">
-                        <img
-                          src={imageUrl}
-                          alt={cluster.name}
-                          className="w-full h-full object-cover"
-                          loading="lazy"
-                        />
-                      </div>
-
-                      <div className="min-w-0 flex-1">
-                        {/* Clean Culinary Category (No raw UUID codes) + Consumer Badges (No raw click numbers) */}
-                        <div className="flex items-center gap-1.5 flex-wrap">
-                          {cluster.isVeg ? (
-                            <span className="w-2.5 h-2.5 rounded-full bg-emerald-600 shrink-0" title="Pure Veg" />
-                          ) : cluster.isEgg ? (
-                            <span className="w-2.5 h-2.5 rounded-full bg-amber-500 shrink-0" title="Contains Egg" />
-                          ) : (
-                            <span className="w-2.5 h-2.5 rounded-full bg-rose-600 shrink-0" title="Non-Veg" />
-                          )}
-                          <span className="text-[11px] font-bold text-stone-500 uppercase tracking-wider">
-                            {cluster.category}
-                          </span>
-                          {cluster.isTrending && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-orange-50 text-[#D8350F] border border-orange-200 text-[10px] font-black uppercase tracking-wider">
-                              <Flame className="w-2.5 h-2.5 fill-current text-orange-500" />
-                              <span>High Demand</span>
-                            </span>
-                          )}
-                          {cluster.isBudgetSteal && !cluster.isTrending && (
-                            <span className="px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-800 border border-emerald-200 text-[10px] font-bold">
-                              Pocket Steal
-                            </span>
-                          )}
-                          {cluster.sampleDish.is_must_try && (
-                            <span className="px-2 py-0.5 rounded-full bg-amber-50 text-amber-900 border border-amber-200 text-[10px] font-bold">
-                              ⭐ Must-Try
-                            </span>
-                          )}
-                        </div>
-
-                        <h3 className="font-heading font-black text-base sm:text-lg text-[#1C1917] mt-1.5 leading-snug group-hover:text-[#FF5A36] transition-colors line-clamp-2">
-                          {cluster.name}
-                        </h3>
-
-                        {/* All Cafes in Active Area Display */}
-                        <p className="text-xs text-stone-500 mt-1 line-clamp-1 font-medium">
-                          Available at <strong className="text-stone-800 font-bold">{cluster.spots.length} verified {cluster.spots.length === 1 ? 'cafe' : 'cafes'}</strong> in {activeAreaName}
-                        </p>
-                      </div>
-                    </div>
-
-                    {/* Price Range Meter Inside Card */}
-                    <div className="mt-4 pt-3 border-t border-stone-100 flex items-baseline justify-between gap-2">
-                      <div>
-                        <span className="text-[10px] text-stone-400 uppercase tracking-wider block font-bold">Counter Rates</span>
-                        <div className="flex items-baseline gap-1.5">
-                          <span className="font-black text-xl text-[#D8350F]">
-                            ₹{cluster.minPrice}
-                          </span>
-                          {cluster.maxPrice > cluster.minPrice && (
-                            <span className="text-xs text-stone-500 font-bold">
-                              – ₹{cluster.maxPrice}
-                            </span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="text-right">
-                        <span className="inline-flex items-center gap-1 text-[11px] font-extrabold text-emerald-700 bg-emerald-50 px-2 py-0.5 rounded-full border border-emerald-200">
-                          <TrendingDown className="w-3 h-3" />
-                          <span>Save ~₹{savings.totalSavings}</span>
-                        </span>
-                      </div>
-                    </div>
-                  </div>
-
-                  {/* Bottom Comparison CTA Button */}
-                  <div className="mt-4 pt-3 border-t border-stone-100 flex items-center justify-between text-xs font-black text-[#FF5A36] group-hover:text-[#D8350F]">
-                    <span>Compare all {cluster.spots.length} {cluster.spots.length === 1 ? 'cafe' : 'cafes'}</span>
-                    <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-                  </div>
-                </div>
+                  overrideIsVeg={cluster.isVeg}
+                  overrideIsEgg={cluster.isEgg}
+                />
               );
             })}
           </div>

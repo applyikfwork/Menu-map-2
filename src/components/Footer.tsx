@@ -9,7 +9,7 @@ interface FooterProps {
 export const Footer: React.FC<FooterProps> = ({ navigate }) => {
   return (
     <footer className="bg-[#14110F] text-white border-t border-[#292524] mt-auto">
-      <div className="max-w-[1280px] mx-auto px-6 sm:px-8 pt-12 pb-28 md:pb-10">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-12 pb-28 md:pb-10">
         {/* Medium-sized Cafe Owner Acquisition Banner */}
         <div className="bg-gradient-to-r from-stone-900 via-[#1C1917] to-stone-900 rounded-2xl p-4 sm:p-5 text-white shadow-md flex flex-col md:flex-row items-center justify-between gap-4 mb-8 border border-white/10 ring-1 ring-white/5">
           <div className="space-y-1 text-center md:text-left">

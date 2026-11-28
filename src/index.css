@@ -40,35 +40,60 @@
   background: #94a3b8;
 }
 
-/* Design Tokens & Helper Classes from Claude Redesign */
+/* Design Tokens & Helper Classes — Editorial Culinary Atelier */
+:root {
+  --rail-width: 1360px;
+  --surface-canvas: #FAF8F5;
+  --surface-card: #FFFFFF;
+  --border-hairline: #EAE5DD;
+  --text-primary: #1C1917;
+  --text-muted: #6B6560;
+  --accent-terracotta: #D8350F;
+  --accent-coral: #FF5A36;
+  --accent-teal: #0F766E;
+}
+
+.price-num {
+  font-variant-numeric: tabular-nums;
+}
+
+.rail {
+  max-width: 1360px;
+  margin-left: auto;
+  margin-right: auto;
+}
+
 .btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
-  min-height: 46px;
+  min-height: 44px;
   padding: 0 20px;
-  border-radius: 999px;
+  border-radius: 9999px;
   font-weight: 700;
-  font-size: 15px;
+  font-size: 14px;
   border: 0;
   cursor: pointer;
   font-family: inherit;
-  transition: transform 0.25s, box-shadow 0.25s;
+  transition: transform 0.18s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.2s ease, background-color 0.2s ease, border-color 0.2s ease;
 }
 
 @media (min-width: 640px) {
   .btn {
-    gap: 10px;
-    min-height: 52px;
-    padding: 0 28px;
-    font-size: 16px;
+    gap: 8px;
+    min-height: 48px;
+    padding: 0 24px;
+    font-size: 15px;
   }
 }
 
 .btn:hover {
-  transform: translateY(-3px);
-  box-shadow: 0 16px 32px -14px rgba(0, 0, 0, 0.45);
+  box-shadow: 0 8px 20px -10px rgba(28, 25, 23, 0.28);
+}
+
+.btn:active {
+  transform: scale(0.98);
 }
 
 .chip {
@@ -126,12 +151,12 @@
 }
 
 .lift {
-  transition: transform 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.35s;
+  transition: transform 0.25s cubic-bezier(0.2, 0.8, 0.2, 1), box-shadow 0.25s ease, border-color 0.2s ease;
 }
 
 .lift:hover {
-  transform: translateY(-8px);
-  box-shadow: 0 30px 56px -24px rgba(28, 25, 23, 0.38);
+  transform: translateY(-3px);
+  box-shadow: 0 4px 12px rgba(28, 25, 23, 0.05), 0 16px 32px -16px rgba(28, 25, 23, 0.16);
 }
 
 .ph {
@@ -173,29 +198,29 @@
 }
 
 .eyebrow {
-  font-size: 13px;
-  font-weight: 800;
-  letter-spacing: 0.16em;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
 }
 
 .h2 {
-  font-size: clamp(26px, 4.8vw, 62px);
-  line-height: 1.08;
-  font-weight: 800;
+  font-size: clamp(24px, 3.2vw, 38px);
+  line-height: 1.15;
+  font-weight: 700;
   letter-spacing: -0.025em;
 }
 
 .sec {
-  max-width: 1440px;
+  max-width: 1360px;
   margin: 0 auto;
-  padding: 56px 16px 0;
+  padding: 44px 16px 0;
   box-sizing: border-box;
 }
 
 @media (min-width: 768px) {
   .sec {
-    padding: 104px 32px 0;
+    padding: 64px 32px 0;
   }
 }
 

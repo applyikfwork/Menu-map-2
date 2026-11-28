@@ -643,9 +643,9 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       {/* ========================================================
           1. REDESIGNED HERO SECTION & CINEMA VISUAL STAGE
       ======================================================== */}
-      <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-4 space-y-4">
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 space-y-4">
         {/* 1.1 CINEMA VISUAL CANVAS (UNCLUTTERED, PURE PHOTOGRAPHY) */}
-        <div className="relative rounded-[32px] sm:rounded-[40px] overflow-hidden bg-stone-100 border border-[#E7E2DA] shadow-sm group">
+        <div className="relative rounded-[24px] sm:rounded-[28px] overflow-hidden bg-stone-100 border border-[#EAE5DD] shadow-sm group">
           <div className="w-full h-[240px] sm:h-[340px] lg:h-[400px] overflow-hidden relative">
             <img
               src={restaurant.cover_image_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80'}
@@ -715,96 +715,97 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
         </div>
 
         {/* 1.2 DEDICATED RESTAURANT DOSSIER CARD (ELEVATED CLEAN WHITE SURFACE) */}
-        <div className="bg-white rounded-[32px] sm:rounded-[36px] p-6 sm:p-8 border border-[#EFEAE2] shadow-sm space-y-5">
+        <div className="bg-white rounded-[24px] p-5 sm:p-7 border border-[#EAE5DD] shadow-[0_1px_4px_rgba(28,25,23,0.03)] space-y-5">
           {/* Main Title, Brand Logo & Grouped Badges */}
           <div className="flex flex-col md:flex-row md:items-start justify-between gap-5">
             <div className="flex items-start gap-4">
               {restaurant.logo_url && (
-                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl sm:rounded-3xl border border-stone-200 bg-white p-1.5 shadow-md shrink-0 overflow-hidden">
+                <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl border border-[#EAE5DD] bg-white p-1.5 shadow-2xs shrink-0 overflow-hidden">
                   <img
                     src={restaurant.logo_url}
                     alt={`${restaurant.name} logo`}
-                    className="w-full h-full object-cover rounded-xl sm:rounded-2xl"
+                    className="w-full h-full object-cover rounded-xl"
                   />
                 </div>
               )}
               <div className="space-y-1.5">
                 <div className="flex flex-wrap items-center gap-2">
-                  <h1 className="hd text-3xl sm:text-4xl lg:text-5xl font-black text-[#1C1917] tracking-tight">
+                  <h1 className="hd text-2xl sm:text-4xl font-bold text-[#1C1917] tracking-tight">
                     {restaurant.name}
                   </h1>
 
                   {/* Badges grouped with the name */}
-                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200 text-xs font-extrabold shadow-2xs">
-                    <Check className="w-3.5 h-3.5 stroke-[3] text-emerald-600" />
+                  <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 text-[#0F766E] border border-emerald-200/80 text-xs font-semibold">
+                    <Check className="w-3 h-3 stroke-[2.5]" />
                     <span>Verified Menu</span>
                   </span>
 
                   {isPureVeg && (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-emerald-600 text-white text-xs font-extrabold shadow-2xs">
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#0F766E] text-white text-xs font-semibold">
                       Pure Veg
                     </span>
                   )}
 
                   {restaurant.is_claimed ? (
-                    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-100 text-stone-800 border border-stone-300 text-xs font-extrabold" title="Claimed and managed directly by the cafe owner">
-                      <ShieldCheck className="w-3.5 h-3.5 text-emerald-600" />
+                    <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-stone-100 text-stone-800 border border-stone-200 text-xs font-semibold" title="Claimed and managed directly by the cafe owner">
+                      <ShieldCheck className="w-3.5 h-3.5 text-[#0F766E]" />
                       <span>Verified Owner</span>
                     </span>
                   ) : (
                     <button
                       type="button"
                       onClick={() => setShowClaimModal(true)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer transition-colors"
+                      className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#FAF8F5] hover:bg-stone-100 border border-[#EAE5DD] text-stone-700 text-xs font-semibold cursor-pointer transition-colors"
                       title="Are you the owner of this cafe? Claim your profile"
                     >
-                      <Building2 className="w-3 h-3 text-[#FF5A36]" />
+                      <Building2 className="w-3 h-3 text-[#D8350F]" />
                       <span>Claim Cafe</span>
                     </button>
                   )}
                 </div>
 
                 {/* Subtitle / Cuisine tags */}
-                <p className="text-stone-600 text-sm sm:text-base leading-relaxed">
+                <p className="text-[#6B6560] text-sm sm:text-[15px] leading-relaxed">
                   {restaurant.short_description || `${restaurant.cuisine_types?.join(' · ') || 'Multi-Cuisine Cafe'} in ${restaurant.city}`}
                 </p>
               </div>
             </div>
 
             {/* Quick Pricing Badge */}
-            <div className="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-3 sm:pt-0 border-stone-100 shrink-0">
-              <span className="text-xs font-bold text-stone-500 uppercase tracking-wider">Average Cost</span>
-              <div className="text-xl sm:text-2xl font-black text-[#1C1917] flex items-center gap-1">
+            <div className="flex sm:flex-col items-baseline sm:items-end justify-between sm:justify-center border-t sm:border-t-0 pt-3 sm:pt-0 border-[#F2EEE8] shrink-0">
+              <span className="text-[11px] font-semibold text-[#6B6560] uppercase tracking-wider">Average Cost</span>
+              <div className="text-xl sm:text-2xl font-bold text-[#1C1917] flex items-baseline gap-1 price-num">
                 <span>₹{restaurant.average_cost_for_two || 500}</span>
-                <span className="text-xs font-bold text-stone-500">for two</span>
+                <span className="text-xs font-medium text-[#6B6560]">for two</span>
               </div>
             </div>
           </div>
 
-          {/* Key Facts & Status Intel Bar (Ratings, Live Open/Closed, Operational Hours) */}
-          <div className="flex flex-wrap items-center gap-3 pt-1 text-xs sm:text-sm">
+          {/* Key Facts & Consolidated Counter Guarantee Bar */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-1 text-xs sm:text-sm">
             {/* Rating */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 font-extrabold">
-              <Star className="w-4 h-4 fill-amber-400 text-amber-400" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-950 font-bold price-num">
+              <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
               <span>{restaurant.rating ? restaurant.rating.toFixed(1) : '4.6'}</span>
-              <span className="text-stone-500 font-medium">({reviews.length || restaurant.rating_count || 120}+ reviews)</span>
+              <span className="text-stone-500 font-medium">({reviews.length || restaurant.rating_count || 120}+)</span>
             </div>
 
             {/* Open / Closed Live Status */}
-            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold border ${
+            <div className={`inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-semibold border ${
               restaurant.is_open
-                ? 'bg-emerald-50 text-emerald-800 border-emerald-200'
+                ? 'bg-emerald-50/70 text-[#0F766E] border-emerald-200/80'
                 : 'bg-stone-100 text-stone-700 border-stone-200'
             }`}>
-              <span className={`w-2 h-2 rounded-full ${restaurant.is_open ? 'bg-emerald-500 animate-pulse' : 'bg-stone-400'}`} />
+              <span className={`w-2 h-2 rounded-full ${restaurant.is_open ? 'bg-emerald-500' : 'bg-stone-400'}`} />
               <span>{restaurant.is_open ? 'Open Now' : 'Closed'}</span>
               <span className="text-stone-400">·</span>
               <span className="font-medium text-stone-600">{formatOpeningHours(restaurant.opening_hours)}</span>
             </div>
 
-            {/* 0% Commission Guarantee */}
-            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-rose-50 border border-rose-100 text-[#D8350F] font-bold">
-              <span>🏷️ Real In-Store Counter Rates</span>
+            {/* Consolidated Single Verified Counter Rate Guarantee */}
+            <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FFF4F0] border border-[#FFD6C9] text-[#B3280B] font-semibold">
+              <ShieldCheck className="w-3.5 h-3.5 text-[#D8350F]" />
+              <span>100% In-Store Counter Rates · 0% App Markup</span>
             </div>
           </div>
 
@@ -852,14 +853,8 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             </button>
           </div>
 
-          {/* Aggregator Markup Defense Pill (Loss Aversion & Price Transparency) */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-orange-50 border border-orange-200/80 text-xs font-bold text-[#9A2A0C] my-1">
-            <span className="w-2 h-2 rounded-full bg-orange-500 animate-pulse" />
-            <span>100% In-Store Prices · Save 20–35% vs Food Delivery Apps</span>
-          </div>
-
-          {/* Comprehensive Action Bar (All actions clean, organized, prominent) */}
-          <div className="flex flex-wrap items-center gap-3 pt-1">
+          {/* Comprehensive Action Bar (Clear Primary/Secondary/Utility Hierarchy) */}
+          <div className="flex flex-wrap items-center gap-2.5 pt-1">
             {/* Primary Action: Direct WhatsApp Counter Order */}
             <button
               type="button"
@@ -872,20 +867,20 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                   showToast('Direct counter WhatsApp active for orders below.', 'info');
                 }
               }}
-              className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white min-h-[48px] px-6 text-sm font-extrabold flex items-center gap-2 shadow-sm flex-1 sm:flex-initial cursor-pointer"
+              className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white min-h-[46px] px-5 text-sm font-bold flex items-center gap-2 shadow-xs flex-1 sm:flex-initial cursor-pointer"
             >
               <MessageSquare className="w-4 h-4" />
               <span>WhatsApp Menu & Order</span>
             </button>
 
-            {/* Directions Link */}
+            {/* Secondary Outlined Action: Directions Link */}
             <a
               href={directionsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white shadow-sm min-h-[48px] px-5 text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#1C1917]/20 min-h-[46px] px-5 text-sm font-semibold flex items-center gap-2 cursor-pointer"
             >
-              <Navigation className="w-4 h-4 text-emerald-200" />
+              <Navigation className="w-4 h-4 text-[#D8350F]" />
               <span>{travelEstimate ? `Navigate (${travelEstimate.primaryTimeLabel})` : 'Directions'}</span>
             </a>
 
@@ -893,19 +888,19 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             <button
               type="button"
               onClick={() => setShowPhysicalMenuModal(true)}
-              className="btn bg-[#FAF8F5] hover:bg-stone-100 text-[#1C1917] border border-[#E7E2DA] shadow-sm min-h-[48px] px-5 text-sm font-extrabold flex items-center gap-2 cursor-pointer"
+              className="btn bg-[#FAF8F5] hover:bg-stone-100 text-[#1C1917] border border-[#EAE5DD] min-h-[46px] px-4 text-sm font-semibold flex items-center gap-2 cursor-pointer"
             >
-              <FileText className="w-4 h-4 text-emerald-600" />
-              <span>Real Counter Menu (Photos)</span>
+              <FileText className="w-4 h-4 text-[#0F766E]" />
+              <span>Real Counter Menu</span>
             </button>
 
             {/* Call Button */}
             {restaurant.phone && (
               <a
                 href={`tel:${restaurant.phone.replace(/[^0-9+]/g, '')}`}
-                className="btn bg-white hover:bg-stone-100 text-[#1C1917] border border-stone-200 shadow-sm min-h-[48px] px-5 text-sm font-bold flex items-center gap-2 cursor-pointer"
+                className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#EAE5DD] min-h-[46px] px-4 text-sm font-semibold flex items-center gap-2 cursor-pointer"
               >
-                <PhoneCall className="w-4 h-4 text-sky-600" />
+                <PhoneCall className="w-4 h-4 text-stone-600" />
                 <span>Call</span>
               </a>
             )}
@@ -916,7 +911,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 <button
                   type="button"
                   onClick={() => setShowTableScannerModal(true)}
-                  className="btn bg-amber-400 hover:bg-amber-500 text-stone-950 font-black min-h-[48px] px-4 text-xs sm:text-sm flex items-center gap-1.5 shadow-md border border-amber-500 cursor-pointer"
+                  className="btn bg-amber-400 hover:bg-amber-500 text-stone-950 font-bold min-h-[46px] px-4 text-xs sm:text-sm flex items-center gap-1.5 shadow-sm border border-amber-500 cursor-pointer"
                   title="Table mode active. Tap to switch table or re-scan standee"
                 >
                   <QrCode className="w-4 h-4 text-stone-950" />
@@ -930,7 +925,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                     setTablePerk(null);
                     showToast('Exited table session.', 'info');
                   }}
-                  className="p-3 rounded-2xl bg-stone-100 hover:bg-stone-200 text-stone-700 min-h-[48px] flex items-center justify-center cursor-pointer transition-colors border border-stone-200 shadow-xs"
+                  className="p-3 rounded-full bg-stone-100 hover:bg-stone-200 text-stone-700 min-h-[46px] flex items-center justify-center cursor-pointer transition-colors border border-[#EAE5DD]"
                   title="Exit Table Mode"
                 >
                   <X className="w-4 h-4" />
@@ -940,10 +935,10 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
               <button
                 type="button"
                 onClick={() => setShowTableScannerModal(true)}
-                className="btn bg-[#1C1917] hover:bg-stone-800 text-white shadow-sm min-h-[48px] px-4 sm:px-5 text-xs sm:text-sm font-bold flex items-center gap-2 cursor-pointer ml-auto border border-stone-800 transition-all hover:scale-[1.02]"
+                className="btn bg-[#1C1917] hover:bg-stone-800 text-white min-h-[46px] px-4 sm:px-5 text-xs sm:text-sm font-semibold flex items-center gap-2 cursor-pointer ml-auto border border-stone-800"
                 title="Scan tabletop QR code to activate table buzzers & digital menu"
               >
-                <QrCode className="w-4 h-4 text-[#FF5A36] animate-pulse shrink-0" />
+                <QrCode className="w-4 h-4 text-[#FF8A6B] shrink-0" />
                 <span>Scan QR</span>
               </button>
             )}
@@ -954,7 +949,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       {/* ========================================================
           2. ALIGNED VERIFIED MENU SECTION & ORDER TRAY
       ======================================================== */}
-      <section id="menu" className="max-w-[1280px] mx-auto px-4 sm:px-8 pt-8 pb-24 flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
+      <section id="menu" className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-8 pb-24 flex flex-col lg:flex-row gap-8 lg:gap-10 items-start">
         {/* Left Column: Aligned Menu Section */}
         <div className="flex-1 min-w-0 w-full space-y-6">
             <div className="space-y-6">
@@ -1000,13 +995,6 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 </div>
               )}
 
-              {/* Meal Time Contextual Banner */}
-              <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200/80 text-xs font-semibold text-amber-900 shadow-sm">
-                <span>{mealTimeInfo?.icon || '🍽️'}</span>
-                <span>{mealTimeInfo?.label || 'Dining'} Hour:</span>
-                <span className="text-amber-700 font-normal">0% marked-up counter rates & live dine-in menu</span>
-              </div>
-
               {/* Top 3 Must-Order Spotlight */}
               <TopPicksSpotlight
                 restaurant={restaurant}
@@ -1041,25 +1029,25 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                     onClick={() => setDietaryFilter(dietaryFilter === 'veg' ? 'all' : 'veg')}
                     className={`chipl text-xs min-h-[44px] px-3 sm:px-3.5 cursor-pointer ${dietaryFilter === 'veg' ? 'on' : ''}`}
                   >
-                    🟢 Pure Veg
+                    Pure Veg
                   </button>
                   <button
                     onClick={() => setDietaryFilter(dietaryFilter === 'non-veg' ? 'all' : 'non-veg')}
                     className={`chipl text-xs min-h-[44px] px-3 sm:px-3.5 cursor-pointer ${dietaryFilter === 'non-veg' ? 'on' : ''}`}
                   >
-                    🔴 Non-Veg
+                    Non-Veg
                   </button>
                   <button
                     onClick={() => setDietaryFilter(dietaryFilter === 'jain' ? 'all' : 'jain')}
                     className={`chipl text-xs min-h-[44px] px-3 sm:px-3.5 cursor-pointer ${dietaryFilter === 'jain' ? 'on' : ''}`}
                   >
-                    🌾 Jain Friendly
+                    Jain Friendly
                   </button>
                   <button
                     onClick={() => setDietaryFilter(dietaryFilter === 'bestseller' ? 'all' : 'bestseller')}
                     className={`chipl text-xs min-h-[44px] px-3 sm:px-3.5 cursor-pointer ${dietaryFilter === 'bestseller' ? 'on' : ''}`}
                   >
-                    ⭐ Bestsellers
+                    Bestsellers
                   </button>
                 </div>
               </div>

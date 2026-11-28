@@ -15,7 +15,12 @@ import {
   Store,
   Compass,
   ArrowRight,
-  ChevronRight
+  ChevronRight,
+  Leaf,
+  Star,
+  Tag,
+  Clock,
+  Coffee
 } from 'lucide-react';
 import { Restaurant, MenuItem } from '../types/database';
 import { api } from '../lib/supabase';
@@ -32,7 +37,6 @@ import {
 } from '../lib/location';
 import { DELHI_ZONES, DELHI_LOCATIONS, DelhiLocation } from '../lib/delhiLocationsData';
 import { useToast } from '../components/Toast';
-import { MealTimeHeroBanner } from '../components/discovery/MealTimeHeroBanner';
 import { useDiscovery } from '../context/DiscoveryContext';
 import { useLocationContext } from '../context/LocationContext';
 import { updatePageSeo } from '../lib/seo';
@@ -47,7 +51,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
   initialMode = 'explore' 
 }) => {
   const { showToast } = useToast();
-  const { engine, currentMealTime, setManualMealTime } = useDiscovery();
+  const { engine, mealTimeInfo } = useDiscovery();
 
   const cachedInitialRests = engine.getAllRestaurants();
   const [loading, setLoading] = useState(cachedInitialRests.length === 0);
@@ -400,24 +404,28 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
   return (
     <div className="w-full bg-[#FAF8F5] text-[#1C1917] min-h-screen">
       {/* Top Header / Title */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-6 sm:pt-8 pb-3">
-        <div className="text-xs font-extrabold tracking-widest uppercase text-[#D8350F]">
-          Explore
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-6 sm:pt-8 pb-3">
+        <div className="flex flex-wrap items-center gap-2.5">
+          <span className="eyebrow text-[#D8350F]">
+            Explore
+          </span>
+          <span className="text-stone-300">·</span>
+          <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white border border-[#EAE5DD] text-[11px] font-semibold text-[#57534E]">
+            <Clock className="w-3 h-3 text-[#D8350F]" />
+            <span>{mealTimeInfo?.label || 'Dining Picks'}</span>
+            <span className="text-stone-400">·</span>
+            <span className="text-[#1C1917] font-bold">{currentLocation.shortName || 'Delhi NCR'}</span>
+          </span>
         </div>
-        <h1 className="hd mt-1 sm:mt-2 text-2xl sm:text-5xl lg:text-6xl font-black tracking-tight">
+        <h1 className="hd mt-2 text-2xl sm:text-4xl lg:text-[44px] font-bold tracking-tight text-[#1C1917]">
           Cafes &amp; restaurants near you
         </h1>
 
-        {/* Meal Time Contextual Discovery Banner */}
-        <div className="mt-4 sm:mt-5 mb-1">
-          <MealTimeHeroBanner />
-        </div>
-
         {/* Search, Sort & Location bar */}
-        <div className="mt-5 sm:mt-7 flex flex-wrap gap-2 sm:gap-3 items-center">
+        <div className="mt-5 flex flex-wrap gap-2.5 items-center">
           {/* Search Input Container with Dropdown Suggestions */}
           <div ref={searchContainerRef} className="relative flex-1 min-w-0 w-full sm:w-auto">
-            <label className="flex items-center gap-2.5 sm:gap-3 px-4 sm:px-5 min-h-[48px] sm:min-h-[56px] rounded-2xl sm:rounded-[22px] bg-white border border-[#E7E2DA] shadow-xs focus-within:border-[#FF5A36] focus-within:ring-2 focus-within:ring-[#FF5A36]/10 transition-all cursor-text">
+            <label className="flex items-center gap-2.5 px-4 min-h-[48px] rounded-[16px] bg-white border border-[#EAE5DD] shadow-2xs focus-within:border-[#D8350F]/40 transition-all cursor-text">
               <Search className="w-4 h-4 sm:w-5 sm:h-5 text-[#78716C] shrink-0" />
               <input
                 type="text"
@@ -614,17 +622,17 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           <button
             type="button"
             onClick={() => setMobileFilterOpen(true)}
-            className={`inline-flex items-center gap-2 min-h-[46px] sm:min-h-[56px] px-3.5 sm:px-5 rounded-2xl sm:rounded-[22px] font-bold text-xs sm:text-sm border shadow-xs transition-all active:scale-95 cursor-pointer shrink-0 ${
+            className={`inline-flex items-center gap-2 min-h-[48px] px-4 rounded-[16px] font-semibold text-xs sm:text-sm border shadow-2xs transition-all active:scale-95 cursor-pointer shrink-0 ${
               activeFiltersCount > 0
                 ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                : 'bg-white hover:bg-stone-50 text-stone-800 border-[#E7E2DA]'
+                : 'bg-white hover:bg-stone-50 text-stone-800 border-[#EAE5DD]'
             }`}
             title="Open comprehensive filters"
           >
-            <SlidersHorizontal className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF5A36]" />
+            <SlidersHorizontal className="w-4 h-4 text-[#D8350F]" />
             <span>Filters</span>
             {activeFiltersCount > 0 && (
-              <span className="w-5 h-5 rounded-full bg-[#FF5A36] text-white text-[10px] font-black flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-[#D8350F] text-white text-[10px] font-bold flex items-center justify-center price-num">
                 {activeFiltersCount}
               </span>
             )}
@@ -635,35 +643,35 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
             <button
               type="button"
               onClick={() => setSortDropdownOpen(!sortDropdownOpen)}
-              className="chipl min-h-[46px] sm:min-h-[56px] px-3.5 sm:px-5 rounded-2xl sm:rounded-[22px] font-bold text-xs sm:text-sm bg-white"
+              className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-[16px] border border-[#EAE5DD] bg-white hover:bg-stone-50 text-[#1C1917] font-semibold text-xs sm:text-sm shadow-2xs cursor-pointer transition-all"
             >
               <span>Sort: {sortBy === 'rating' ? 'Rating' : sortBy === 'cost_low' ? 'Cost: Low to High' : sortBy === 'cost_high' ? 'Cost: High to Low' : 'Distance'}</span>
-              <ChevronDown className="w-3.5 h-3.5 sm:w-4 sm:h-4 ml-1" />
+              <ChevronDown className="w-3.5 h-3.5 text-stone-400" />
             </button>
 
             {sortDropdownOpen && (
-              <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-[#E7E2DA] rounded-2xl shadow-xl z-30 p-2 text-sm font-semibold">
+              <div className="absolute right-0 top-full mt-2 w-48 bg-white border border-[#EAE5DD] rounded-[16px] shadow-xl z-30 p-2 text-sm font-semibold">
                 <button
                   onClick={() => { setSortBy('rating'); setSortDropdownOpen(false); }}
-                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors ${sortBy === 'rating' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
+                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${sortBy === 'rating' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
                 >
                   Highest Rated
                 </button>
                 <button
                   onClick={() => { setSortBy('distance'); setSortDropdownOpen(false); }}
-                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors ${sortBy === 'distance' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
+                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${sortBy === 'distance' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
                 >
                   Nearest Distance
                 </button>
                 <button
                   onClick={() => { setSortBy('cost_low'); setSortDropdownOpen(false); }}
-                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors ${sortBy === 'cost_low' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
+                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${sortBy === 'cost_low' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
                 >
                   Cost: Low to High
                 </button>
                 <button
                   onClick={() => { setSortBy('cost_high'); setSortDropdownOpen(false); }}
-                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors ${sortBy === 'cost_high' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
+                  className={`w-full text-left px-3 py-2 rounded-xl transition-colors cursor-pointer ${sortBy === 'cost_high' ? 'bg-[#FAF8F5] text-[#D8350F] font-bold' : 'hover:bg-stone-50'}`}
                 >
                   Cost: High to Low
                 </button>
@@ -675,15 +683,14 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           <button
             type="button"
             onClick={openLocationModal}
-            className="inline-flex items-center gap-1.5 sm:gap-2 min-h-[46px] sm:min-h-[56px] px-3.5 sm:px-5 rounded-2xl sm:rounded-[22px] bg-white hover:bg-stone-50 border border-[#E7E2DA] hover:border-stone-400 shadow-xs text-xs sm:text-sm font-bold text-[#1C1917] cursor-pointer transition-all active:scale-95"
+            className="inline-flex items-center gap-1.5 min-h-[48px] px-4 rounded-[16px] bg-white hover:bg-stone-50 border border-[#EAE5DD] hover:border-stone-400 shadow-2xs text-xs sm:text-sm font-semibold text-[#1C1917] cursor-pointer transition-all active:scale-95"
             title="Tap to change neighborhood or switch to All Delhi NCR"
           >
-            <MapPin className="w-3.5 h-3.5 sm:w-4 sm:h-4 text-[#FF5A36] shrink-0" />
-            <span className="text-stone-400 font-medium hidden xs:inline">Area:</span>
-            <span className="text-[#D8350F] font-black truncate max-w-[100px] xs:max-w-[140px] sm:max-w-[180px]">
+            <MapPin className="w-4 h-4 text-[#D8350F] shrink-0" />
+            <span className="text-[#1C1917] font-bold truncate max-w-[120px] sm:max-w-[160px]">
               {currentLocation.shortName || currentLocation.name}
             </span>
-            <ChevronDown className="w-3 h-3 text-stone-400 shrink-0" />
+            <ChevronDown className="w-3.5 h-3.5 text-stone-400 shrink-0" />
           </button>
         </div>
 
@@ -710,108 +717,116 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
           </div>
         )}
 
-        {/* Quick Top Filter Pills Bar (Essential Filters Only) */}
+        {/* Quick Top Filter Pills Bar (Clean SVG Iconography) */}
         <div className="mt-3.5 flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
           <button
             type="button"
             onClick={clearAllFilters}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               selectedDiet === 'all' && selectedPrice === 'all' && minRating === 0 && !onlyOpenNow && sortBy !== 'distance'
-                ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            🍽️ All ({restaurants.length || 770})
+            <Utensils className="w-3.5 h-3.5" />
+            <span>All ({restaurants.length || 770})</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSortBy(sortBy === 'distance' ? 'rating' : 'distance')}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               sortBy === 'distance'
-                ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            📍 Near Me (GPS)
+            <Compass className="w-3.5 h-3.5" />
+            <span>Near Me</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedDiet(selectedDiet === 'Pure Veg' ? 'all' : 'Pure Veg')}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               selectedDiet === 'Pure Veg'
-                ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-sm'
-                : 'bg-white hover:bg-emerald-50 text-[#0F766E] border-emerald-200'
+                ? 'bg-[#0F766E] text-white border-[#0F766E] shadow-2xs'
+                : 'bg-white hover:bg-emerald-50 text-[#0F766E] border-emerald-200/80'
             }`}
           >
-            🌱 Pure Veg
+            <Leaf className="w-3.5 h-3.5" />
+            <span>Pure Veg</span>
           </button>
 
           <button
             type="button"
             onClick={() => setMinRating(minRating >= 4.0 ? 0 : 4.0)}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               minRating >= 4.0
-                ? 'bg-amber-500 text-white border-amber-500 shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            ⭐ 4.0+ Rated
+            <Star className="w-3.5 h-3.5 text-amber-500 fill-amber-500" />
+            <span>4.0+ Rated</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedPrice(selectedPrice === '₹' ? 'all' : '₹')}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               selectedPrice === '₹'
-                ? 'bg-[#FF5A36] text-white border-[#FF5A36] shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            💰 Budget (&lt; ₹400)
+            <Tag className="w-3.5 h-3.5" />
+            <span>Under ₹400</span>
           </button>
 
           <button
             type="button"
             onClick={() => setOnlyOpenNow(!onlyOpenNow)}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               onlyOpenNow
-                ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#1C1917] text-white border-[#1C1917] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            ⏰ Open Now
+            <Clock className="w-3.5 h-3.5" />
+            <span>Open Now</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedCuisine(selectedCuisine === 'Cafe' ? 'all' : 'Cafe')}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               selectedCuisine === 'Cafe'
-                ? 'bg-[#FF5A36] text-white border-[#FF5A36] shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            ☕ Cafes
+            <Coffee className="w-3.5 h-3.5" />
+            <span>Cafes</span>
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedAmenity(selectedAmenity === 'Rooftop' ? 'all' : 'Rooftop')}
-            className={`text-xs px-3.5 py-1.5 rounded-full font-bold whitespace-nowrap transition-all cursor-pointer border ${
+            className={`inline-flex items-center gap-1.5 text-xs px-3.5 py-2 rounded-full font-semibold whitespace-nowrap transition-all cursor-pointer border ${
               selectedAmenity === 'Rooftop'
-                ? 'bg-[#FF5A36] text-white border-[#FF5A36] shadow-sm'
-                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#E7E2DA]'
+                ? 'bg-[#D8350F] text-white border-[#D8350F] shadow-2xs'
+                : 'bg-white hover:bg-stone-50 text-[#44403C] border-[#EAE5DD]'
             }`}
           >
-            🌆 Rooftop
+            <Sparkles className="w-3.5 h-3.5" />
+            <span>Rooftop</span>
           </button>
         </div>
       </section>
 
       {/* Main Content: Clean Full-Width Cards Grid */}
-      <section className="max-w-[1440px] mx-auto px-4 sm:px-8 pt-4 sm:pt-6 pb-24">
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 pt-4 sm:pt-6 pb-24">
         <div className="w-full">
 
 

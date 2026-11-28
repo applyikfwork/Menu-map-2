@@ -527,18 +527,18 @@ export const Search: React.FC<SearchProps> = ({
   );
 
   return (
-    <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6">
+    <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 py-7 space-y-5">
       
-      {/* 1. Top Search Bar with Adjacent Filters & Tab Modes */}
-      <div className="bg-white rounded-[28px] p-3 sm:p-4 border border-[#E7E2DA] shadow-xs flex flex-col md:flex-row items-center gap-3">
+      {/* 1. Tier 1: Unified Search Command Bar */}
+      <div className="bg-white rounded-[20px] p-2.5 sm:p-3 border border-[#EAE5DD] shadow-2xs flex flex-col md:flex-row items-center gap-2.5">
         <div className="flex-1 flex items-center gap-3 px-3 w-full">
-          <SearchIcon className="w-5 h-5 text-[#78716C] shrink-0" />
+          <SearchIcon className="w-4 h-4 text-[#78716C] shrink-0" />
           <input
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="Search cafes, dishes, hubs, thalis, coffee..."
-            className="w-full bg-transparent text-[#1C1917] placeholder-stone-400 text-sm sm:text-base font-semibold outline-none"
+            placeholder="Search cafes, dishes, hubs (e.g. Hudson Lane, Momos, Cold Coffee)..."
+            className="w-full bg-transparent text-[#1C1917] placeholder-stone-400 text-sm sm:text-[15px] font-medium outline-none"
           />
           {query && (
             <button
@@ -551,15 +551,15 @@ export const Search: React.FC<SearchProps> = ({
           )}
         </div>
 
-        {/* Action Buttons: Filters Trigger + Tab Switcher */}
+        {/* Action Buttons: Tab Switcher + Filters Trigger */}
         <div className="flex flex-wrap sm:flex-nowrap items-center justify-between w-full md:w-auto gap-2 border-t md:border-t-0 pt-2 md:pt-0 border-stone-100">
-          {/* Tab Selector */}
-          <div className="flex items-center bg-[#F5F1EB] p-1 rounded-2xl text-xs font-bold text-[#57534E] overflow-x-auto no-scrollbar whitespace-nowrap max-w-full">
+          {/* Segmented Tab Selector */}
+          <div className="flex items-center bg-[#FAF8F5] border border-[#EAE5DD] p-1 rounded-[14px] text-xs font-semibold text-[#57534E] overflow-x-auto no-scrollbar whitespace-nowrap max-w-full">
             <button
               type="button"
               onClick={() => setTabMode('all')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 ${
-                tabMode === 'all' ? 'bg-[#1C1917] text-white shadow-xs' : 'hover:text-[#1C1917]'
+              className={`px-3 py-1.5 rounded-[10px] transition-all cursor-pointer min-h-[32px] shrink-0 price-num ${
+                tabMode === 'all' ? 'bg-[#1C1917] text-white shadow-2xs' : 'hover:text-[#1C1917]'
               }`}
             >
               All ({filteredRestaurants.length + filteredItems.length})
@@ -567,8 +567,8 @@ export const Search: React.FC<SearchProps> = ({
             <button
               type="button"
               onClick={() => setTabMode('restaurants')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 ${
-                tabMode === 'restaurants' ? 'bg-[#1C1917] text-white shadow-xs' : 'hover:text-[#1C1917]'
+              className={`px-3 py-1.5 rounded-[10px] transition-all cursor-pointer min-h-[32px] shrink-0 price-num ${
+                tabMode === 'restaurants' ? 'bg-[#1C1917] text-white shadow-2xs' : 'hover:text-[#1C1917]'
               }`}
             >
               Places ({filteredRestaurants.length})
@@ -576,8 +576,8 @@ export const Search: React.FC<SearchProps> = ({
             <button
               type="button"
               onClick={() => setTabMode('dishes')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 ${
-                tabMode === 'dishes' ? 'bg-[#1C1917] text-white shadow-xs' : 'hover:text-[#1C1917]'
+              className={`px-3 py-1.5 rounded-[10px] transition-all cursor-pointer min-h-[32px] shrink-0 price-num ${
+                tabMode === 'dishes' ? 'bg-[#1C1917] text-white shadow-2xs' : 'hover:text-[#1C1917]'
               }`}
             >
               Dishes ({filteredItems.length})
@@ -585,13 +585,14 @@ export const Search: React.FC<SearchProps> = ({
             <button
               type="button"
               onClick={() => setTabMode('saved')}
-              className={`px-2.5 sm:px-3 py-1.5 rounded-xl transition-all cursor-pointer min-h-[34px] shrink-0 flex items-center gap-1.5 ${
-                tabMode === 'saved' ? 'bg-[#D8350F] text-white shadow-xs' : 'hover:text-[#D8350F]'
+              className={`px-3 py-1.5 rounded-[10px] transition-all cursor-pointer min-h-[32px] shrink-0 flex items-center gap-1.5 price-num ${
+                tabMode === 'saved' ? 'bg-[#D8350F] text-white shadow-2xs' : 'hover:text-[#D8350F]'
               }`}
             >
-              <span>❤️ Saved</span>
-              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-black ${
-                tabMode === 'saved' ? 'bg-white/20 text-white' : 'bg-rose-100 text-[#D8350F]'
+              <Heart className={`w-3.5 h-3.5 ${tabMode === 'saved' ? 'fill-white' : 'text-[#D8350F]'}`} />
+              <span>Saved</span>
+              <span className={`px-1.5 py-0.2 rounded-full text-[10px] font-bold ${
+                tabMode === 'saved' ? 'bg-white/20 text-white' : 'bg-orange-100 text-[#D8350F]'
               }`}>
                 {savedCount}
               </span>
@@ -602,16 +603,16 @@ export const Search: React.FC<SearchProps> = ({
           <button
             type="button"
             onClick={() => setShowFiltersDrawer(true)}
-            className={`flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-2xl text-xs font-black border transition-all cursor-pointer shadow-xs active:scale-95 shrink-0 ${
+            className={`flex items-center gap-1.5 px-3.5 py-2 min-h-[38px] rounded-[14px] text-xs font-semibold border transition-all cursor-pointer shadow-2xs active:scale-95 shrink-0 ${
               hasActiveFilters
-                ? 'bg-[#FF5A36] text-white border-[#FF5A36]'
-                : 'bg-[#FAF8F5] hover:bg-stone-100 text-stone-800 border-[#E7E2DA]'
+                ? 'bg-[#D8350F] text-white border-[#D8350F]'
+                : 'bg-[#FAF8F5] hover:bg-stone-100 text-stone-800 border-[#EAE5DD]'
             }`}
           >
             <SlidersHorizontal className="w-4 h-4" />
             <span>Filters</span>
             {hasActiveFilters && (
-              <span className="w-5 h-5 rounded-full bg-white text-[#FF5A36] text-[10px] font-black flex items-center justify-center">
+              <span className="w-5 h-5 rounded-full bg-white text-[#D8350F] text-[10px] font-bold flex items-center justify-center price-num">
                 {activeFiltersCount}
               </span>
             )}
@@ -619,43 +620,41 @@ export const Search: React.FC<SearchProps> = ({
         </div>
       </div>
 
-      {/* 2. Dynamic Randomly Suggested Search Keywords Strip */}
-      <div className="-mt-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white/80 border border-[#E7E2DA] rounded-2xl p-2.5 sm:px-4 shadow-2xs">
-        <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1">
-          <span className="text-[11px] font-black text-stone-400 uppercase tracking-wider shrink-0 flex items-center gap-1">
-            <Sparkles className="w-3.5 h-3.5 text-amber-500" />
-            <span>Suggested:</span>
-          </span>
-          {suggestedKeywords.map((kw) => (
-            <button
-              key={kw}
-              type="button"
-              onClick={() => setQuery(kw)}
-              className={`px-3 py-1 rounded-full text-xs font-bold border transition-all shrink-0 cursor-pointer ${
-                query.toLowerCase() === kw.toLowerCase()
-                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                  : 'bg-[#FAF8F5] text-stone-700 border-[#E7E2DA] hover:bg-orange-50 hover:border-[#FF5A36]/40 hover:text-[#FF5A36]'
-              }`}
-            >
-              {kw}
-            </button>
-          ))}
+      {/* 2. Tier 2: Dynamic Discovery Suggestions + Essential Quick Filters */}
+      <div className="space-y-2.5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 bg-white border border-[#EAE5DD] rounded-[16px] p-2.5 sm:px-3.5 shadow-2xs">
+          <div className="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5 flex-1">
+            <span className="text-[11px] font-bold text-[#6B6560] uppercase tracking-wider shrink-0 flex items-center gap-1">
+              <Sparkles className="w-3.5 h-3.5 text-[#D8350F]" />
+              <span>Ideas:</span>
+            </span>
+            {suggestedKeywords.map((kw) => (
+              <button
+                key={kw}
+                type="button"
+                onClick={() => setQuery(kw)}
+                className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all shrink-0 cursor-pointer ${
+                  query.toLowerCase() === kw.toLowerCase()
+                    ? 'bg-[#1C1917] text-white border-[#1C1917]'
+                    : 'bg-[#FAF8F5] text-stone-700 border-[#EAE5DD] hover:bg-orange-50 hover:border-[#D8350F]/40 hover:text-[#D8350F]'
+                }`}
+              >
+                {kw}
+              </button>
+            ))}
+          </div>
+
+          <button
+            type="button"
+            onClick={handleShuffleKeywords}
+            className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-stone-200/70 border border-[#EAE5DD] text-stone-700 text-xs font-semibold cursor-pointer transition-colors active:scale-95 self-end sm:self-auto"
+            title="Shuffle new search ideas"
+          >
+            <Dices className={`w-3.5 h-3.5 text-[#D8350F] ${isShufflingKeywords ? 'animate-spin' : ''}`} />
+            <span>Shuffle Ideas</span>
+          </button>
         </div>
 
-        {/* Shuffle Ideas Button */}
-        <button
-          type="button"
-          onClick={handleShuffleKeywords}
-          className="shrink-0 flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-bold cursor-pointer transition-colors active:scale-95 self-end sm:self-auto"
-          title="Shuffle new search ideas"
-        >
-          <Dices className={`w-3.5 h-3.5 text-amber-600 ${isShufflingKeywords ? 'animate-spin' : ''}`} />
-          <span>🎲 Shuffle Ideas</span>
-        </button>
-      </div>
-
-      {/* 3. Modern Quick-Filter Pills Strip */}
-      <div className="space-y-2">
         <QuickFilterPills
           filters={[
             { id: 'near_me', label: 'Near Me (GPS)', icon: 'near', active: sortBy === 'distance' },
@@ -663,7 +662,6 @@ export const Search: React.FC<SearchProps> = ({
             { id: 'budget', label: 'Under ₹200', icon: 'budget', active: selectedPriceRanges.includes('₹') },
             { id: 'rating_4', label: '4.0+ Rated', icon: 'rating', active: minRating >= 4.0 },
             { id: 'open_now', label: 'Open Now', icon: 'open', active: onlyOpenNow },
-            { id: 'saved_items', label: `Saved (${savedCount})`, icon: 'budget', active: tabMode === 'saved' },
           ]}
           onToggle={(id) => {
             if (id === 'near_me') {
@@ -680,41 +678,9 @@ export const Search: React.FC<SearchProps> = ({
               setMinRating((prev) => (prev >= 4.0 ? 0 : 4.0));
             } else if (id === 'open_now') {
               setOnlyOpenNow((prev) => !prev);
-            } else if (id === 'saved_items') {
-              setTabMode(tabMode === 'saved' ? 'all' : 'saved');
             }
           }}
         />
-
-        {/* Delhi Iconic Hubs Discovery Strip */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 px-1">
-          <span className="text-[10px] font-extrabold text-[#78716C] uppercase tracking-wider shrink-0 mr-1">
-            Top Hubs:
-          </span>
-          {[
-            'North Campus',
-            'Connaught Place',
-            'Hudson Lane',
-            'Satya Niketan',
-            'Hauz Khas',
-            'Old Delhi',
-            'South Campus',
-            'Dwarka'
-          ].map((hub) => (
-            <button
-              key={hub}
-              type="button"
-              onClick={() => setQuery(hub)}
-              className={`px-3 py-1 rounded-full text-xs font-semibold border transition-all shrink-0 cursor-pointer ${
-                query.toLowerCase() === hub.toLowerCase()
-                  ? 'bg-[#1C1917] text-white border-[#1C1917]'
-                  : 'bg-white text-[#57534E] border-[#E7E2DA] hover:border-stone-400'
-              }`}
-            >
-              {hub}
-            </button>
-          ))}
-        </div>
       </div>
 
       {/* 4. Slide-Out Filter Drawer Modal (Both Desktop & Mobile) */}

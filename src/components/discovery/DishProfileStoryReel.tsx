@@ -42,20 +42,17 @@ export const DishProfileStoryReel: React.FC<DishProfileStoryReelProps> = ({
   if (!storyGroups || storyGroups.length === 0) return null;
 
   return (
-    <div className="relative w-full bg-gradient-to-b from-[#FFF7ED]/70 via-[#FAF8F5] to-transparent pt-4 pb-6 border-b border-[#E7E2DA]/80">
-      <div className="max-w-[1280px] mx-auto px-4 sm:px-8">
+    <div className="relative w-full bg-white border-b border-[#EAE5DD] pt-4 pb-5">
+      <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
         {/* Section Header */}
-        <div className="flex items-center justify-between gap-3 mb-3.5">
+        <div className="flex items-center justify-between gap-3 mb-3">
           <div className="flex items-center gap-2">
-            <span className="flex h-2.5 w-2.5 relative">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#FF5A36] opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#FF5A36]"></span>
-            </span>
-            <h3 className="font-heading font-black text-sm sm:text-base text-[#1C1917] tracking-tight">
-              Top Trending Cravings in <span className="text-[#FF5A36]">{activeLocationName}</span>
+            <Flame className="w-4 h-4 text-[#D8350F]" />
+            <h3 className="font-heading font-bold text-sm sm:text-base text-[#1C1917] tracking-tight">
+              Trending Cravings in <span className="text-[#D8350F]">{activeLocationName}</span>
             </h3>
-            <span className="text-[11px] font-bold text-stone-500 hidden sm:inline">
-              • Tap any profile to compare restaurants
+            <span className="text-[11px] font-medium text-[#78716C] hidden sm:inline">
+              · Tap any dish to compare cafe rates
             </span>
           </div>
 
@@ -103,35 +100,33 @@ export const DishProfileStoryReel: React.FC<DishProfileStoryReelProps> = ({
               >
                 {/* Circular Profile Avatar Container */}
                 <div className="relative">
-                  {/* Glowing Animated Gradient Ring */}
+                  {/* Subtle Editorial Ring */}
                   <div
-                    className={`rounded-full p-[2.5px] transition-all duration-300 ${
+                    className={`rounded-full p-[2px] transition-all duration-300 ${
                       isSelected
-                        ? 'bg-gradient-to-tr from-[#FF5A36] via-[#F59E0B] to-[#D8350F] shadow-[0_0_14px_rgba(255,90,54,0.45)] scale-105'
-                        : 'bg-gradient-to-tr from-amber-400/80 via-orange-400/60 to-rose-400/80 group-hover:from-[#FF5A36] group-hover:to-[#F59E0B] group-hover:scale-105'
+                        ? 'bg-[#D8350F] shadow-md scale-105'
+                        : 'bg-[#EAE5DD] group-hover:bg-[#FF5A36] group-hover:scale-105'
                     }`}
                   >
-                    <div className="w-[66px] h-[66px] sm:w-[78px] sm:h-[78px] rounded-full overflow-hidden bg-stone-900 border-2 border-white relative shadow-sm">
+                    <div className="w-[64px] h-[64px] sm:w-[74px] sm:h-[74px] rounded-full overflow-hidden bg-stone-100 border-2 border-white relative shadow-2xs">
                       <img
                         src={imageUrl}
                         alt={group.canonicalName}
                         className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-300"
                         loading="lazy"
                       />
-                      {/* Dark gradient overlay for text readability */}
-                      <div className="absolute inset-0 bg-gradient-to-t from-black/60 via-transparent to-transparent opacity-40 group-hover:opacity-20 transition-opacity" />
                     </div>
                   </div>
 
                   {/* Micro Badge Overlay (Top rank or Price) */}
                   <div className="absolute -bottom-1 left-1/2 -translate-x-1/2 z-10 whitespace-nowrap">
                     {index === 0 ? (
-                      <span className="px-1.5 py-0.5 rounded-full bg-[#D8350F] text-white text-[9px] font-black uppercase tracking-wider flex items-center gap-0.5 shadow-xs">
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#D8350F] text-white text-[9px] font-bold uppercase tracking-wider flex items-center gap-0.5 shadow-xs">
                         <Flame className="w-2.5 h-2.5 fill-current" />
-                        <span>#1 Hot</span>
+                        <span>#1</span>
                       </span>
                     ) : (
-                      <span className="px-1.5 py-0.5 rounded-full bg-[#1C1917] text-amber-300 border border-amber-400/40 text-[9px] font-extrabold shadow-xs">
+                      <span className="px-1.5 py-0.5 rounded-full bg-[#1C1917] text-white text-[9px] font-bold price-num shadow-xs">
                         ₹{group.minPrice}+
                       </span>
                     )}

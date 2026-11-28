@@ -64,25 +64,25 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
   return (
     <>
       <header
-        className={`sticky top-0 z-50 transition-all duration-300 bg-[#FAF8F5]/95 backdrop-blur-md text-[#1C1917] border-b border-[#E7E2DA] ${
-          scrolled ? 'shadow-sm' : ''
+        className={`sticky top-0 z-50 transition-all duration-300 bg-[#FAF8F5]/95 backdrop-blur-md text-[#1C1917] border-b border-[#EAE5DD] ${
+          scrolled ? 'shadow-[0_2px_12px_rgba(28,25,23,0.05)]' : ''
         }`}
       >
-        <div className="max-w-[1280px] mx-auto px-3.5 sm:px-6 md:px-8 h-16 sm:h-20 flex items-center justify-between gap-2 sm:gap-4">
+        <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 h-16 sm:h-[72px] flex items-center justify-between gap-2 sm:gap-4">
           {/* Logo */}
           <button
             onClick={() => navigate('/')}
             className="flex items-center gap-2 text-left group transition-transform active:scale-95 cursor-pointer shrink-0"
             aria-label="Menu Maps Home"
           >
-            <MenuMapLogo size={32} className="shrink-0 sm:w-[38px] sm:h-[38px] group-hover:scale-105 transition-transform" />
-            <span className="hd text-xl sm:text-2xl font-extrabold tracking-tight text-[#1C1917]">
-              Menu<span className="text-[#FF5A36]">Maps</span>
+            <MenuMapLogo size={32} className="shrink-0 sm:w-[36px] sm:h-[36px] group-hover:scale-105 transition-transform" />
+            <span className="hd text-xl sm:text-[22px] font-bold tracking-tight text-[#1C1917]">
+              Menu<span className="text-[#D8350F]">Maps</span>
             </span>
           </button>
 
           {/* Desktop Nav Links */}
-          <nav aria-label="Main" className="hidden md:flex items-center gap-7">
+          <nav aria-label="Main" className="hidden md:flex items-center gap-2 lg:gap-3">
             {navLinks.map((link) => {
               const isActive =
                 (link.path === '/restaurants' && (currentPath === '/restaurants' || currentPath.startsWith('/restaurant/'))) ||
@@ -98,10 +98,10 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
                     e.preventDefault();
                     handleLinkClick(link.path);
                   }}
-                  className={`font-semibold text-[15px] transition-colors relative py-1 cursor-pointer ${
+                  className={`font-semibold text-[14px] px-3.5 py-2 rounded-full transition-all relative cursor-pointer ${
                     isActive
-                      ? 'text-[#D8350F]'
-                      : 'text-[#44403C] hover:text-[#D8350F]'
+                      ? 'bg-[#FFF1ED] text-[#D8350F]'
+                      : 'text-[#44403C] hover:text-[#1C1917] hover:bg-stone-100/80'
                   }`}
                 >
                   {link.label}
