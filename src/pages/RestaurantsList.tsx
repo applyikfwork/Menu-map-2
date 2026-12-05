@@ -20,7 +20,9 @@ import {
   Star,
   Tag,
   Clock,
-  Coffee
+  Coffee,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import { Restaurant, MenuItem } from '../types/database';
 import { api } from '../lib/supabase';
@@ -87,7 +89,26 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
   );
   const [sortDropdownOpen, setSortDropdownOpen] = useState(false);
   const [mobileFilterOpen, setMobileFilterOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'compact' | 'cards'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'compact' : 'cards'
+  );
+  const [visibleCount, setVisibleCount] = useState<number>(24);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [
+    searchQuery,
+    currentLocation.id,
+    selectedCuisine,
+    selectedPrice,
+    selectedDiet,
+    selectedMeal,
+    selectedAmenity,
+    minRating,
+    onlyOpenNow,
+    sortBy,
+  ]);
 
   useEffect(() => {
     const isNearby = initialMode === 'near_me' || window.location.pathname === '/nearby';
@@ -947,8 +968,8 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
               )}
             </p>
 
-            {/* Active filter badge pills */}
-            <div className="flex flex-wrap gap-2">
+            {/* Active filter badge pills + View Mode Switcher */}
+            <div className="flex flex-wrap items-center gap-2 ml-auto">
               {selectedCuisine !== 'all' && (
                 <span className="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-[#FFE9E2] text-[#9A2A0C] text-xs font-bold">
                   {selectedCuisine}
@@ -967,18 +988,48 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
                   <button onClick={() => setSelectedDiet('all')}>✕</button>
                 </span>
               )}
+
+              {/* Compact Row vs Photo Card View Switcher */}
+              <div className="inline-flex items-center bg-white border border-[#EAE5DD] p-0.5 rounded-xl shadow-2xs">
+                <button
+                  type="button"
+                  onClick={() => setViewMode('compact')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer ${
+                    viewMode === 'compact'
+                      ? 'bg-[#1C1917] text-white shadow-2xs'
+                      : 'text-[#6B6560] hover:text-[#1C1917]'
+                  }`}
+                  title="Compact rows (4–5 per mobile screen)"
+                >
+                  <List className="w-3.5 h-3.5" />
+                  <span>Compact</span>
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setViewMode('cards')}
+                  className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer ${
+                    viewMode === 'cards'
+                      ? 'bg-[#1C1917] text-white shadow-2xs'
+                      : 'text-[#6B6560] hover:text-[#1C1917]'
+                  }`}
+                  title="Large photo cards"
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" />
+                  <span>Cards</span>
+                </button>
+              </div>
             </div>
           </div>
 
-          {/* Cards Grid: 4 Cafes Per Line on Large Screen */}
+          {/* Cards Grid / Compact Horizontal Rows */}
           {loading ? (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
               {[...Array(8)].map((_, i) => (
-                <div key={i} className="aspect-[16/10] bg-stone-200/60 rounded-[28px] animate-pulse" />
+                <div key={i} className="h-32 sm:aspect-[16/10] sm:h-auto bg-stone-200/60 rounded-[20px] animate-pulse" />
               ))}
             </div>
           ) : displayedRestaurants.length === 0 ? (
-            <div className="bg-white rounded-[28px] border border-[#EFEAE2] p-8 sm:p-12 text-center my-6">
+            <div className="bg-white rounded-[24px] border border-[#EAE5DD] p-8 sm:p-12 text-center my-6">
               <div className="w-14 h-14 rounded-2xl bg-[#FFE9E2] text-[#D8350F] flex items-center justify-center mx-auto mb-4 font-bold text-2xl">
                 <Search className="w-6 h-6" />
               </div>
@@ -1002,9 +1053,9 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
                       selectAllDelhi();
                       setSelectedCuisine('all');
                     }}
-                    className="text-xs font-bold px-3 py-1.5 rounded-xl bg-[#FAF8F5] border border-[#E7E2DA] hover:border-[#FF5A36] hover:bg-[#FFE9E2]/50 text-[#1C1917] transition-all cursor-pointer"
+                    className="text-xs font-semibold px-3 py-1.5 rounded-full bg-[#FAF8F5] border border-[#EAE5DD] hover:border-[#D8350F] hover:bg-[#FFE9E2]/50 text-[#1C1917] transition-all cursor-pointer"
                   >
-                    🔍 {keyword}
+                    {keyword}
                   </button>
                 ))}
               </div>
@@ -1020,17 +1071,41 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
               </div>
             </div>
           ) : (
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-              {displayedRestaurants.map((restaurant) => (
-                <RestaurantCard
-                  key={restaurant.id}
-                  restaurant={restaurant}
-                  navigate={navigate}
-                  userDistanceKm={restaurant.distanceKm}
-                  userCoords={userCoords}
-                />
-              ))}
-            </div>
+            <>
+              <div
+                className={
+                  viewMode === 'compact'
+                    ? 'grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4'
+                    : 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'
+                }
+              >
+                {displayedRestaurants.slice(0, visibleCount).map((restaurant) => (
+                  <RestaurantCard
+                    key={restaurant.id}
+                    restaurant={restaurant}
+                    navigate={navigate}
+                    userDistanceKm={restaurant.distanceKm}
+                    userCoords={userCoords}
+                    layout={viewMode === 'compact' ? 'horizontal' : 'vertical'}
+                  />
+                ))}
+              </div>
+
+              {displayedRestaurants.length > visibleCount && (
+                <div className="mt-8 text-center">
+                  <button
+                    type="button"
+                    onClick={() => setVisibleCount((prev) => prev + 24)}
+                    className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#EAE5DD] hover:border-stone-400 px-7 font-semibold text-sm cursor-pointer shadow-2xs"
+                  >
+                    <span>
+                      Show 24 more cafes ({displayedRestaurants.length - visibleCount} remaining)
+                    </span>
+                    <ChevronDown className="w-4 h-4 text-[#D8350F]" />
+                  </button>
+                </div>
+              )}
+            </>
           )}
         </div>
       </section>

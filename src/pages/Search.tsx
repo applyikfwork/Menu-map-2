@@ -70,7 +70,9 @@ export const Search: React.FC<SearchProps> = ({
   const [query, setQuery] = useState(initialQuery);
   const [tabMode, setTabMode] = useState<TabMode>(initialTab || urlTab || 'all');
   const [savedSubTab, setSavedSubTab] = useState<'all' | 'places' | 'dishes'>('all');
-  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>(() =>
+    typeof window !== 'undefined' && window.innerWidth < 640 ? 'list' : 'grid'
+  );
   const [showFiltersDrawer, setShowFiltersDrawer] = useState(false);
 
   // Dynamic Randomly Suggested Search Keywords
@@ -779,17 +781,17 @@ export const Search: React.FC<SearchProps> = ({
               </div>
 
               {/* Grid / List View Toggle */}
-              <div className="hidden sm:flex items-center bg-stone-100 p-1 rounded-xl text-slate-500">
+              <div className="flex items-center bg-stone-100 p-1 rounded-xl text-slate-500">
                 <button
                   onClick={() => setViewMode('grid')}
-                  className={`p-1.5 rounded-lg ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-2xs' : ''}`}
+                  className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'grid' ? 'bg-white text-slate-900 shadow-2xs' : ''}`}
                   title="Grid view"
                 >
                   <LayoutGrid className="w-4 h-4" />
                 </button>
                 <button
                   onClick={() => setViewMode('list')}
-                  className={`p-1.5 rounded-lg ${viewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs' : ''}`}
+                  className={`p-1.5 rounded-lg cursor-pointer ${viewMode === 'list' ? 'bg-white text-slate-900 shadow-2xs' : ''}`}
                   title="List view"
                 >
                   <List className="w-4 h-4" />
@@ -823,7 +825,7 @@ export const Search: React.FC<SearchProps> = ({
                       className={
                         viewMode === 'grid'
                           ? 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6'
-                          : 'space-y-4'
+                          : 'grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4'
                       }
                     >
                       {sortedRestaurants.map((restaurant) => (
@@ -831,6 +833,7 @@ export const Search: React.FC<SearchProps> = ({
                           key={restaurant.id}
                           restaurant={restaurant}
                           navigate={navigate}
+                          layout={viewMode === 'list' ? 'horizontal' : 'vertical'}
                           userDistanceKm={
                             userCoords
                               ? calculateDistanceKm(
@@ -878,7 +881,13 @@ export const Search: React.FC<SearchProps> = ({
                   )}
 
                   {filteredItems.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+                    <div
+                      className={
+                        viewMode === 'list'
+                          ? 'grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4'
+                          : 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'
+                      }
+                    >
                       {filteredItems.map((dish) => {
                         const rest = restaurants.find((r) => r.id === dish.restaurant_id);
                         return (
@@ -887,6 +896,8 @@ export const Search: React.FC<SearchProps> = ({
                             item={dish}
                             restaurant={rest}
                             navigate={navigate}
+                            compact={viewMode === 'list'}
+                            density="grid-compact"
                           />
                         );
                       })}

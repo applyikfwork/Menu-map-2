@@ -13,6 +13,9 @@ import {
   Coffee,
   Leaf,
   Train,
+  Crosshair,
+  MessageCircle,
+  CheckCircle2,
 } from 'lucide-react';
 import { Restaurant, MenuItem } from '../types/database';
 import { api, getMasterSeedData } from '../lib/supabase';
@@ -87,7 +90,8 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
 
   const [loading, setLoading] = useState(false);
 
-  const { currentLocation, selectLocality, openLocationModal } = useLocationContext();
+  const { currentLocation, selectLocality, openLocationModal, detectLiveGps, isLocating } =
+    useLocationContext();
 
   const userCoords: GeoCoordinates | null = useMemo(() => {
     if (currentLocation.latitude && currentLocation.longitude) {
@@ -210,29 +214,46 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
         <div className="relative max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-12 items-center">
           {/* Left Column: Editorial Headline + Unified Search */}
           <div className="lg:col-span-7 text-left">
-            <button
-              type="button"
-              onClick={openLocationModal}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#EAE5DD] shadow-2xs text-xs font-semibold text-stone-700 hover:border-stone-400 transition-all cursor-pointer group"
-              title="Click to change your neighborhood"
-            >
-              <MapPin className="w-3.5 h-3.5 text-[#D8350F] shrink-0" />
-              <span className="text-stone-500">Exploring:</span>
-              <span className="text-[#1C1917] font-bold group-hover:text-[#D8350F] transition-colors">
-                {activeAreaName}
-              </span>
-              <span className="text-[10px] text-stone-500 font-semibold bg-stone-100 px-1.5 py-0.5 rounded">
-                Change
-              </span>
-            </button>
+            <div className="flex flex-wrap items-center gap-2">
+              <button
+                type="button"
+                onClick={openLocationModal}
+                className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#EAE5DD] shadow-2xs text-xs font-semibold text-stone-700 hover:border-stone-400 transition-all cursor-pointer group"
+                title="Click to change your neighborhood"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#D8350F] shrink-0" />
+                <span className="text-stone-500">Exploring:</span>
+                <span className="text-[#1C1917] font-bold group-hover:text-[#D8350F] transition-colors">
+                  {activeAreaName}
+                </span>
+                <span className="text-[10px] text-stone-500 font-semibold bg-stone-100 px-1.5 py-0.5 rounded">
+                  Change
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => detectLiveGps(false)}
+                disabled={isLocating}
+                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full border text-xs font-semibold transition-all cursor-pointer active:scale-95 ${
+                  currentLocation.isLiveGps
+                    ? 'bg-emerald-50 border-emerald-200 text-[#0F766E]'
+                    : 'bg-white hover:bg-orange-50 border-[#EAE5DD] hover:border-[#D8350F]/40 text-[#D8350F]'
+                }`}
+                title="Detect cafes within walking distance using GPS"
+              >
+                <Crosshair className={`w-3.5 h-3.5 ${isLocating ? 'animate-spin' : ''}`} />
+                <span>{isLocating ? 'Locating…' : currentLocation.isLiveGps ? 'GPS Active' : 'Near Me (GPS)'}</span>
+              </button>
+            </div>
 
             <h1 className="hd mt-4 text-3xl sm:text-5xl lg:text-[54px] font-bold text-[#1C1917] leading-[1.08] tracking-tight">
               Discover real cafe menus in{' '}
               <span className="text-[#D8350F]">{activeAreaName}</span>
             </h1>
 
-            <p className="mt-3.5 text-sm sm:text-base lg:text-[17px] text-[#57534E] leading-relaxed max-w-xl font-normal">
-              Browse verified dine-in counter menus, compare authentic dish prices, and uncover neighborhood favorites near you.
+            <p className="mt-3 text-sm sm:text-base lg:text-[17px] text-[#57534E] leading-relaxed max-w-xl font-normal">
+              See verified dine-in counter prices, compare dishes across local cafes, and skip delivery app markups.
             </p>
 
             {/* Unified Search Bar */}
@@ -294,6 +315,22 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
                   );
                 })}
               </div>
+            </div>
+
+            {/* 3-Point Mobile & Desktop Clarity Value Strip */}
+            <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2 text-[11px] sm:text-xs font-semibold text-[#57534E]">
+              <span className="inline-flex items-center gap-1.5">
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                <span>{restaurants.length || 770}+ Verified Menus</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <ShieldCheck className="w-3.5 h-3.5 text-[#D8350F] shrink-0" />
+                <span>0% Delivery App Markup</span>
+              </span>
+              <span className="inline-flex items-center gap-1.5">
+                <MessageCircle className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                <span>Walk-in &amp; Direct WhatsApp</span>
+              </span>
             </div>
           </div>
 
@@ -440,16 +477,16 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
         </div>
 
         {loading && areaRestaurants.length === 0 ? (
-          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-6 flex overflow-x-auto gap-4 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 no-scrollbar">
             {[...Array(8)].map((_, i) => (
               <div
                 key={i}
-                className="h-72 rounded-[20px] bg-stone-200/60 animate-pulse border border-[#EAE5DD]"
+                className="w-[74vw] max-w-[300px] shrink-0 sm:w-auto sm:max-w-none h-72 rounded-[20px] bg-stone-200/60 animate-pulse border border-[#EAE5DD]"
               />
             ))}
           </div>
         ) : areaRestaurants.length > 0 ? (
-          <div className="mt-7 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="mt-6 flex overflow-x-auto snap-x snap-mandatory gap-4 pb-2 -mx-4 px-4 sm:mx-0 sm:px-0 sm:grid sm:grid-cols-2 lg:grid-cols-4 sm:gap-6 no-scrollbar">
             {areaRestaurants.slice(0, 8).map((restaurant) => {
               const userDist = userCoords
                 ? calculateDistanceKm(
@@ -461,13 +498,17 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
                 : undefined;
 
               return (
-                <RestaurantCard
+                <div
                   key={restaurant.id}
-                  restaurant={restaurant}
-                  navigate={navigate}
-                  userDistanceKm={userDist}
-                  userCoords={userCoords}
-                />
+                  className="w-[74vw] max-w-[300px] shrink-0 snap-start sm:w-auto sm:max-w-none"
+                >
+                  <RestaurantCard
+                    restaurant={restaurant}
+                    navigate={navigate}
+                    userDistanceKm={userDist}
+                    userCoords={userCoords}
+                  />
+                </div>
               );
             })}
           </div>
@@ -529,13 +570,13 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-5">
             {FEATURED_NEIGHBORHOODS.map((hub) => (
               <button
                 key={hub.id}
                 type="button"
                 onClick={() => handleSelectHub(hub.id)}
-                className="lift group relative aspect-[4/3] rounded-[20px] overflow-hidden bg-stone-900 border border-[#EAE5DD] text-left cursor-pointer"
+                className="lift group relative aspect-[4/3] rounded-[16px] sm:rounded-[20px] overflow-hidden bg-stone-900 border border-[#EAE5DD] text-left cursor-pointer"
               >
                 <img
                   src={hub.image}
@@ -544,15 +585,15 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
                   loading="lazy"
                 />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/25 to-transparent" />
-                <div className="absolute bottom-4 inset-x-4 text-white">
-                  <div className="inline-flex items-center gap-1 text-[10px] font-semibold text-stone-200 bg-black/50 backdrop-blur-md px-2 py-0.5 rounded-full mb-1.5">
+                <div className="absolute bottom-2.5 inset-x-2.5 sm:bottom-4 sm:inset-x-4 text-white">
+                  <div className="hidden sm:inline-flex items-center gap-1 text-[10px] font-semibold text-stone-200 bg-black/50 backdrop-blur-md px-2 py-0.5 rounded-full mb-1.5">
                     <Train className="w-3 h-3 text-[#FF8A6B]" />
                     <span>{hub.metro}</span>
                   </div>
-                  <h3 className="font-heading font-bold text-lg leading-tight group-hover:text-[#FF8A6B] transition-colors">
+                  <h3 className="font-heading font-bold text-sm sm:text-lg leading-tight group-hover:text-[#FF8A6B] transition-colors">
                     {hub.name}
                   </h3>
-                  <p className="text-xs text-stone-300 mt-0.5 line-clamp-1">
+                  <p className="text-[11px] sm:text-xs text-stone-300 mt-0.5 line-clamp-1">
                     {hub.subtitle}
                   </p>
                 </div>
@@ -584,13 +625,14 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
             </button>
           </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+          <div className="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6">
             {activeLocationDishes.map(({ item, restaurant }) => (
               <FoodItemCard
                 key={item.id}
                 item={item}
                 restaurant={restaurant}
                 navigate={navigate}
+                density="grid-compact"
               />
             ))}
           </div>

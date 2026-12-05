@@ -14,7 +14,9 @@ import {
   Coffee, 
   SlidersHorizontal,
   ArrowRight,
-  Dices
+  Dices,
+  LayoutGrid,
+  List
 } from 'lucide-react';
 import { useLocationContext } from '../context/LocationContext';
 import { useDiscovery } from '../context/DiscoveryContext';
@@ -130,6 +132,12 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
   const [sortBy, setSortBy] = useState<'popular' | 'random' | 'price_asc' | 'price_desc' | 'distance'>('popular');
   const [priceBracket, setPriceBracket] = useState<'all' | 'budget' | 'mid' | 'premium'>('all');
   const [isFilterDrawerOpen, setIsFilterDrawerOpen] = useState(false);
+  const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
+  const [visibleCount, setVisibleCount] = useState<number>(24);
+
+  useEffect(() => {
+    setVisibleCount(24);
+  }, [searchQuery, dietaryFilter, activeCategoryTab, priceBracket, sortBy, currentLocation.id]);
 
   // Active filters counter
   const activeFiltersCount = useMemo(() => {
@@ -555,35 +563,40 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       {/* ========================================================
           1. HERO HEADER: STRICTLY DRIVEN BY NAVBAR LOCATION
       ======================================================== */}
-      <section className="bg-gradient-to-b from-[#F4EDE5] via-[#FAF8F5] to-[#FAF8F5] border-b border-[#EAE5DD] pt-6 sm:pt-10 pb-8">
+      <section className="bg-gradient-to-b from-[#F4EDE5] via-[#FAF8F5] to-[#FAF8F5] border-b border-[#EAE5DD] pt-4 sm:pt-8 pb-5 sm:pb-7">
         <div className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8">
           {/* Universal Location Context Pill */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white border border-[#EAE5DD] shadow-2xs text-xs font-semibold text-stone-700 mb-3">
-            <MapPin className="w-3.5 h-3.5 text-[#D8350F]" />
-            <span>Showing verified dishes in</span>
-            <span className="text-[#1C1917] font-bold">{activeAreaName}</span>
+          <div className="flex flex-wrap items-center gap-2 mb-2.5">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-white border border-[#EAE5DD] shadow-2xs text-xs font-semibold text-stone-700">
+              <MapPin className="w-3.5 h-3.5 text-[#D8350F]" />
+              <span>Dishes in</span>
+              <span className="text-[#1C1917] font-bold">{activeAreaName}</span>
+            </div>
+            <span className="sm:hidden inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-orange-50 text-[#D8350F] text-[11px] font-bold price-num">
+              {dishClusters.length} dishes · {areaRestaurants.length} cafes
+            </span>
           </div>
 
           {isExpandedFallback && (
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 mb-3 ml-0 sm:ml-2">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 border border-amber-200 text-xs font-semibold text-amber-900 mb-2.5">
               <Sparkles className="w-3.5 h-3.5 text-amber-600 shrink-0" />
-              <span>Showing dishes in {activeAreaName} &amp; nearby popular Delhi NCR dining hubs</span>
+              <span>Including nearby popular Delhi NCR dining hubs</span>
             </div>
           )}
 
-          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-6 mt-1">
+          <div className="flex flex-col lg:flex-row lg:items-end justify-between gap-4 mt-1">
             <div>
-              <h1 className="font-heading text-3xl sm:text-4xl lg:text-[46px] font-bold text-[#1C1917] tracking-tight leading-[1.1]">
-                Compare local dish prices <br className="hidden sm:block" />
+              <h1 className="font-heading text-2xl sm:text-4xl lg:text-[44px] font-bold text-[#1C1917] tracking-tight leading-[1.1]">
+                Compare local dish prices{' '}
                 <span className="text-[#D8350F]">across verified counters.</span>
               </h1>
-              <p className="mt-2.5 text-sm sm:text-base text-[#57534E] max-w-2xl leading-relaxed">
-                Check which cafes in <strong className="text-[#1C1917]">{activeAreaName}</strong> serve your favorite food. Compare lowest to highest counter rates and skip delivery app markups.
+              <p className="mt-1.5 sm:mt-2 text-xs sm:text-base text-[#57534E] max-w-2xl leading-relaxed">
+                Tap any dish in <strong className="text-[#1C1917]">{activeAreaName}</strong> to compare real counter rates and skip delivery app markups.
               </p>
             </div>
 
-            {/* Quick Summary Pill Box */}
-            <div className="shrink-0 flex items-center gap-3 bg-white border border-[#EAE5DD] rounded-[18px] p-3.5 shadow-2xs">
+            {/* Quick Summary Pill Box (Desktop/Tablet) */}
+            <div className="hidden sm:flex shrink-0 items-center gap-3 bg-white border border-[#EAE5DD] rounded-[18px] p-3.5 shadow-2xs">
               <div className="w-10 h-10 rounded-xl bg-orange-50 text-[#D8350F] flex items-center justify-center">
                 <Utensils className="w-5 h-5" />
               </div>
@@ -990,10 +1003,10 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
       {/* ========================================================
           4. MAIN DISH COMPARISON CARDS GRID (UNIFIED FOODITEMCARD)
       ======================================================== */}
-      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 mt-8">
-        <div className="flex items-center justify-between gap-3 mb-5">
-          <div className="flex items-center gap-2.5">
-            <h2 className="font-heading font-bold text-xl sm:text-2xl text-[#1C1917]">
+      <section className="max-w-[1360px] mx-auto px-4 sm:px-6 lg:px-8 mt-6 sm:mt-8">
+        <div className="flex flex-wrap items-center justify-between gap-3 mb-4 sm:mb-5">
+          <div className="flex items-center gap-2">
+            <h2 className="font-heading font-bold text-lg sm:text-2xl text-[#1C1917]">
               Verified Dishes in {activeAreaName}
             </h2>
             <span className="px-2.5 py-0.5 rounded-full bg-stone-200/80 text-stone-800 text-xs font-bold price-num">
@@ -1002,9 +1015,39 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
           </div>
 
           <div className="flex items-center gap-3">
-            <span className="text-xs text-[#6B6560] font-medium hidden sm:inline">
+            <span className="text-xs text-[#6B6560] font-medium hidden md:inline">
               Verified in-store counter rates
             </span>
+
+            {/* Grid (2x2 Mobile / 4-Col Desktop) vs List View Toggle */}
+            <div className="inline-flex items-center bg-white border border-[#EAE5DD] p-0.5 rounded-xl shadow-2xs">
+              <button
+                type="button"
+                onClick={() => setViewMode('grid')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer ${
+                  viewMode === 'grid'
+                    ? 'bg-[#1C1917] text-white shadow-2xs'
+                    : 'text-[#6B6560] hover:text-[#1C1917]'
+                }`}
+                title="2-column visual dish cards"
+              >
+                <LayoutGrid className="w-3.5 h-3.5" />
+                <span>Grid</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => setViewMode('list')}
+                className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] text-xs font-semibold transition-all cursor-pointer ${
+                  viewMode === 'list'
+                    ? 'bg-[#1C1917] text-white shadow-2xs'
+                    : 'text-[#6B6560] hover:text-[#1C1917]'
+                }`}
+                title="Compact horizontal dish rows"
+              >
+                <List className="w-3.5 h-3.5" />
+                <span>List</span>
+              </button>
+            </div>
           </div>
         </div>
 
@@ -1033,40 +1076,62 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {filteredClusters.map((cluster) => {
-              const savings = calculateCounterSavings(cluster.minPrice);
-              const priceLabel =
-                cluster.maxPrice > cluster.minPrice
-                  ? `₹${cluster.minPrice}–₹${cluster.maxPrice}`
-                  : `₹${cluster.minPrice}`;
-              const badgeLabel = cluster.isTrending
-                ? 'High Demand'
-                : cluster.sampleDish.is_must_try
-                ? 'Must Try'
-                : undefined;
+          <>
+            <div
+              className={
+                viewMode === 'list'
+                  ? 'grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4'
+                  : 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'
+              }
+            >
+              {filteredClusters.slice(0, visibleCount).map((cluster) => {
+                const savings = calculateCounterSavings(cluster.minPrice);
+                const priceLabel =
+                  cluster.maxPrice > cluster.minPrice
+                    ? `₹${cluster.minPrice}–₹${cluster.maxPrice}`
+                    : `₹${cluster.minPrice}`;
+                const badgeLabel = cluster.isTrending
+                  ? 'High Demand'
+                  : cluster.sampleDish.is_must_try
+                  ? 'Must Try'
+                  : undefined;
 
-              return (
-                <FoodItemCard
-                  key={cluster.id}
-                  item={cluster.sampleDish}
-                  navigate={navigate}
-                  onCardClick={() => handleDishClick(cluster)}
-                  customSubtitle={`Available at ${cluster.spots.length} ${
-                    cluster.spots.length === 1 ? 'cafe' : 'cafes'
-                  } in ${activeAreaName}`}
-                  customPriceText={priceLabel}
-                  customBadgeText={badgeLabel}
-                  customFooterLeft={`Save ~₹${savings.totalSavings} vs apps`}
-                  customFooterCta={`Compare ${cluster.spots.length} ${
-                    cluster.spots.length === 1 ? 'cafe' : 'cafes'
-                  }`}
-                  overrideIsVeg={cluster.isVeg}
-                  overrideIsEgg={cluster.isEgg}
-                />
-              );
-            })}
-          </div>
+                return (
+                  <FoodItemCard
+                    key={cluster.id}
+                    item={cluster.sampleDish}
+                    navigate={navigate}
+                    compact={viewMode === 'list'}
+                    density="grid-compact"
+                    onCardClick={() => handleDishClick(cluster)}
+                    customSubtitle={`${cluster.spots.length} ${
+                      cluster.spots.length === 1 ? 'cafe' : 'cafes'
+                    } in ${activeAreaName}`}
+                    customPriceText={priceLabel}
+                    customBadgeText={badgeLabel}
+                    customFooterLeft={`Save ~₹${savings.totalSavings}`}
+                    customFooterCta={viewMode === 'list' ? 'Compare' : `Compare ${cluster.spots.length}`}
+                    overrideIsVeg={cluster.isVeg}
+                    overrideIsEgg={cluster.isEgg}
+                  />
+                );
+              })}
+            </div>
+
+            {filteredClusters.length > visibleCount && (
+              <div className="mt-8 text-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + 24)}
+                  className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#EAE5DD] hover:border-stone-400 px-7 font-semibold text-sm cursor-pointer shadow-2xs"
+                >
+                  <span>
+                    Show 24 more dishes ({filteredClusters.length - visibleCount} remaining)
+                  </span>
+                </button>
+              </div>
+            )}
+          </>
         )}
       </section>
 
