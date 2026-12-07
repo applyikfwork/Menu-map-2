@@ -245,6 +245,16 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
                 <Crosshair className={`w-3.5 h-3.5 ${isLocating ? 'animate-spin' : ''}`} />
                 <span>{isLocating ? 'Locating…' : currentLocation.isLiveGps ? 'GPS Active' : 'Near Me (GPS)'}</span>
               </button>
+
+              <button
+                type="button"
+                onClick={() => navigate('/map')}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#1C1917] hover:bg-[#D8350F] text-white text-xs font-bold transition-all cursor-pointer active:scale-95 shadow-2xs"
+                title="Open interactive Cafe Map & Prompt Assistant"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-[#FF8A65]" />
+                <span>Live Cafe Map</span>
+              </button>
             </div>
 
             <h1 className="hd mt-4 text-3xl sm:text-5xl lg:text-[54px] font-bold text-[#1C1917] leading-[1.08] tracking-tight">

@@ -60,6 +60,7 @@ const corePages = [
   { path: 'restaurants', freq: 'daily', prio: '0.9' },
   { path: 'guides', freq: 'daily', prio: '0.9' },
   { path: 'nearby', freq: 'daily', prio: '0.9' },
+  { path: 'map', freq: 'daily', prio: '0.9' },
   { path: 'list-cafe', freq: 'weekly', prio: '0.85' },
   { path: 'search', freq: 'daily', prio: '0.8' },
   { path: 'about', freq: 'monthly', prio: '0.6' },

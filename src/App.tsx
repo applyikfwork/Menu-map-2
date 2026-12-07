@@ -30,6 +30,7 @@ const ClaimVerify = lazyWithRetry(() => import('./pages/ClaimVerify'), 'ClaimVer
 const NotFound = lazyWithRetry(() => import('./pages/NotFound'), 'NotFound', 'NotFound');
 const FoodGuidesHub = lazyWithRetry(() => import('./pages/FoodGuidesHub'), 'FoodGuidesHub', 'FoodGuidesHub');
 const GuideDetail = lazyWithRetry(() => import('./pages/GuideDetail'), 'GuideDetail', 'GuideDetail');
+const MapDiscovery = lazyWithRetry(() => import('./pages/MapDiscovery'), 'MapDiscovery', 'MapDiscovery');
 
 import { ADMIN_EMAIL, getCurrentAdminSession } from './lib/supabase';
 
@@ -162,7 +163,17 @@ function AppContent() {
       return null;
     }
 
-    // 9. Nearby (Unified with Explore Discovery)
+    // 9. Interactive Map & Prompt Chat Discovery
+    if (normPath === '/map' || normPath === '/ask-map') {
+      return (
+        <MapDiscovery
+          navigate={navigate}
+          initialQuery={searchParams.get('q') || ''}
+        />
+      );
+    }
+
+    // 9b. Nearby (Unified with Explore Discovery)
     if (normPath === '/nearby') {
       return <RestaurantsList navigate={navigate} initialMode="near_me" />;
     }
@@ -208,7 +219,7 @@ function AppContent() {
     const directSlug = normPath.replace(/^\/+/, '').split('/')[0].trim();
     const RESERVED_ROUTES = new Set([
       'admin-secure-panel2010', 'owner', 'list-cafe', 'create-cafe', 'search',
-      'restaurants', 'restaurant', 'food', 'dish', 'dishes', 'dish-radar', 'cravings', 'nearby', 'bookmarks', 'about', 'contact',
+      'restaurants', 'restaurant', 'food', 'dish', 'dishes', 'dish-radar', 'cravings', 'map', 'ask-map', 'nearby', 'bookmarks', 'about', 'contact',
       'terms', 'privacy', 'claim-verify', 'guides', 'food-guides', 'api', 'assets', 'favicon.ico',
       'manifest.json', 'robots.txt', 'sitemap.xml', 'index.html'
     ]);
@@ -221,7 +232,9 @@ function AppContent() {
     return <NotFound navigate={navigate} />;
   };
 
-  const isAdminPage = currentPath === '/admin-secure-panel2010';
+  const normAppPath = (currentPath.split('?')[0].replace(/\/+$/, '') || '/').toLowerCase();
+  const isAdminPage = normAppPath === '/admin-secure-panel2010';
+  const isMapPage = normAppPath === '/map' || normAppPath === '/ask-map';
 
   return (
     <div className="min-h-screen flex flex-col bg-[#FAF8F5] text-[#1C1917]">
@@ -232,7 +245,7 @@ function AppContent() {
         />
       )}
       
-      <main className="flex-1 pb-32 md:pb-0">
+      <main className={`flex-1 ${isMapPage ? 'pb-[66px] md:pb-0' : 'pb-32 md:pb-0'}`}>
         <React.Suspense
           fallback={
             <div className="min-h-[50vh] flex items-center justify-center">
@@ -244,7 +257,7 @@ function AppContent() {
         </React.Suspense>
       </main>
 
-      {!isAdminPage && <Footer navigate={navigate} />}
+      {!isAdminPage && !isMapPage && <Footer navigate={navigate} />}
       {!isAdminPage && <MobileBottomNav currentPath={currentPath} navigate={navigate} />}
     </div>
   );

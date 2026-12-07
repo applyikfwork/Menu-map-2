@@ -842,6 +842,16 @@ export async function runPrerender() {
      <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; margin-top: 20px;">${topCafesHtml}</div>`
   );
 
+  // 3b. /map
+  prerenderCorePage(
+    'map',
+    'Interactive Cafe Map & Smart Discovery | Menu Maps Delhi NCR',
+    'Explore 770+ verified Delhi NCR cafes on an interactive street map. Ask natural queries to find nearby restaurants, ratings, walking distances, and real counter menu prices.',
+    'Interactive Cafe Map & Smart Explorer',
+    `<p style="font-size: 15px; color: #57534E;">Explore nearby cafes visually on the Menu Maps interactive map or ask for any dish, budget, or locality to view verified counter menus immediately.</p>
+     <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px; margin-top: 20px;">${topCafesHtml}</div>`
+  );
+
   // 4. /about
   prerenderCorePage(
     'about',
