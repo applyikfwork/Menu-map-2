@@ -24,6 +24,7 @@ import { api, getCurrentOwnerSession, logoutRestaurantOwner, getSupabaseClient }
 import { compressImageFile, CompressionResult } from '../lib/imageCompressor';
 import { useToast } from '../components/Toast';
 import { DietaryOption, RestaurantOwnerAccount } from '../types/database';
+import { updatePageSeo } from '../lib/seo';
 
 interface ListCafeProps {
   navigate: (path: string) => void;
@@ -87,6 +88,14 @@ export const ListCafe: React.FC<ListCafeProps> = ({ navigate }) => {
   const [otpCountdown, setOtpCountdown] = useState(0);
 
   useEffect(() => {
+    updatePageSeo({
+      title: 'List Your Cafe or Restaurant on Menu Maps — 0% Commission',
+      description: 'Add your cafe or restaurant counter menu on Menu Maps Delhi NCR for free and accept direct 0% commission WhatsApp orders.',
+      canonicalUrl: 'https://menumaps.in/list-cafe',
+    });
+  }, []);
+
+  useEffect(() => {
     let timer: any;
     if (otpCountdown > 0) {
       timer = setInterval(() => setOtpCountdown((c) => c - 1), 1000);
@@ -94,26 +103,31 @@ export const ListCafe: React.FC<ListCafeProps> = ({ navigate }) => {
     return () => clearInterval(timer);
   }, [otpCountdown]);
 
-  // Listen for Supabase email confirmation link or session updates
+  // Listen for Supabase email confirmation link matching the entered owner email (never auto-verify unrelated sessions like admin)
   useEffect(() => {
     const supabase = getSupabaseClient();
     if (!supabase) return;
 
-    // Check if user confirmed their email via link
     supabase.auth.getSession().then(({ data: { session } }) => {
-      if (session?.user?.email) {
-        if (!ownerEmail || ownerEmail.toLowerCase() === session.user.email.toLowerCase()) {
-          setOwnerEmail(session.user.email);
+      const sessEmail = session?.user?.email?.toLowerCase();
+      if (sessEmail && sessEmail !== 'xyzapplywork@gmail.com') {
+        if (ownerEmail && ownerEmail.trim().toLowerCase() === sessEmail) {
           setIsEmailVerified(true);
         }
       }
     });
 
     const { data: authListener } = supabase.auth.onAuthStateChange((event, session) => {
-      if ((event === 'SIGNED_IN' || event === 'USER_UPDATED') && session?.user?.email) {
-        setOwnerEmail(session.user.email);
+      const sessEmail = session?.user?.email?.toLowerCase();
+      if (
+        (event === 'SIGNED_IN' || event === 'USER_UPDATED') &&
+        sessEmail &&
+        sessEmail !== 'xyzapplywork@gmail.com' &&
+        (!ownerEmail || ownerEmail.trim().toLowerCase() === sessEmail)
+      ) {
+        setOwnerEmail(session!.user!.email!);
         setIsEmailVerified(true);
-        showToast('✓ Email confirmed via Supabase link!', 'success');
+        showToast('✓ Email confirmed via verification link!', 'success');
       }
     });
 

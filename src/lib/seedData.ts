@@ -1,5 +1,5 @@
 import { Restaurant, MenuCategory, MenuItem, Collection, CollectionItem } from '../types/database';
-import { slugify } from './supabase';
+import { slugify } from './slugify';
 import { getSmartDishImage } from './dishImageRegistry';
 import {
   MODEL_TOWN_RESTAURANTS,

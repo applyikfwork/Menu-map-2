@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Search, Compass, MapPin, Home } from 'lucide-react';
 import { POPULAR_FOOD_HUBS } from '../lib/location';
+import { updatePageSeo } from '../lib/seo';
 
 interface NotFoundProps {
   navigate: (path: string) => void;
@@ -12,6 +13,14 @@ export const NotFound: React.FC<NotFoundProps> = ({
   message = "The page, cafe, or dish you are looking for doesn't exist or has moved." 
 }) => {
   const [searchQuery, setSearchQuery] = useState('');
+
+  useEffect(() => {
+    updatePageSeo({
+      title: 'Page Not Found (404) | Menu Maps',
+      description: 'The cafe or page you requested was not found on Menu Maps.',
+      noIndex: true,
+    });
+  }, []);
 
   const handleSearch = (e: React.FormEvent) => {
     e.preventDefault();

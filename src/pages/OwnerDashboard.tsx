@@ -48,7 +48,10 @@ import {
   Download,
   Palette
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { getRestaurantQrConfig, saveRestaurantQrConfig, RestaurantQrConfig, DEFAULT_PERK_IDS } from '../lib/qrConfig';
+import { SUPPORT_EMAIL, SUPPORT_WHATSAPP_NUMBER } from '../lib/constants';
+import { updatePageSeo } from '../lib/seo';
 import { 
   Restaurant, 
   MenuCategory, 
@@ -127,8 +130,19 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
     tableCount: 20,
   }));
   const [selectedPreviewTable, setSelectedPreviewTable] = useState<string>('1');
+  const [tableQrDataUrl, setTableQrDataUrl] = useState<string>('');
   const [selectedPosterTemplateId, setSelectedPosterTemplateId] = useState<string>('diwali-festive-feast');
   const [downloadingPosterId, setDownloadingPosterId] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!restaurant?.slug) return;
+    const tableUrl = `${window.location.origin}/${restaurant.slug}?${
+      selectedPreviewTable === 'master' ? '' : `table=${selectedPreviewTable}&`
+    }mode=dine_in`;
+    QRCode.toDataURL(tableUrl, { width: 400, margin: 2 })
+      .then((url) => setTableQrDataUrl(url))
+      .catch(() => {});
+  }, [restaurant?.slug, selectedPreviewTable]);
 
   const handleDirectPosterDownload = async (template: PosterTemplate) => {
     if (!restaurant) return;
@@ -236,6 +250,11 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
   const [savingProfile, setSavingProfile] = useState(false);
 
   useEffect(() => {
+    updatePageSeo({
+      title: 'Partner Owner Dashboard | Menu Maps',
+      description: 'Manage your verified restaurant menu, QR codes, and gallery on Menu Maps.',
+      noIndex: true,
+    });
     const active = getCurrentOwnerSession();
     if (!active) {
       navigate('/owner/login');
@@ -798,7 +817,7 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
     showToast('Saved Table QR & In-Cafe Settings!', 'success');
   };
 
-  if (loading || !restaurant || !session) {
+  if (loading) {
     return (
       <div className="min-h-[70vh] flex items-center justify-center">
         <div className="flex flex-col items-center gap-3 text-slate-500">
@@ -806,6 +825,35 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
           <p className="font-heading font-black text-xs uppercase tracking-wider">
             Loading Owner Portal...
           </p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!restaurant || !session) {
+    return (
+      <div className="min-h-[70vh] flex items-center justify-center p-6">
+        <div className="max-w-md w-full bg-white rounded-3xl p-7 border border-[#EAE5DD] shadow-md text-center space-y-4">
+          <AlertCircle className="w-10 h-10 text-amber-600 mx-auto" />
+          <h2 className="font-heading font-black text-lg text-stone-900">
+            Could Not Load Your Cafe Profile
+          </h2>
+          <p className="text-xs text-stone-600">
+            Your active owner session could not locate this restaurant record. Please sign in again or contact{' '}
+            <a href={`mailto:${SUPPORT_EMAIL}`} className="font-bold text-[#D8350F] underline">
+              {SUPPORT_EMAIL}
+            </a>.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              logoutRestaurantOwner();
+              navigate('/owner/login');
+            }}
+            className="btn bg-[#1C1917] text-white text-xs font-bold px-5 py-2.5 rounded-xl"
+          >
+            Back to Owner Login
+          </button>
         </div>
       </div>
     );
@@ -1054,13 +1102,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
                 </div>
 
                 <a
-                  href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hi Menu Maps Team, I requested VIP Store Setup (₹499) for ${restaurant.name} (Phone: ${activeSetupRequest.owner_phone}). Here are my paper menu photos:`)}`}
+                  href={
+                    SUPPORT_WHATSAPP_NUMBER
+                      ? `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Menu Maps Team, I requested VIP Store Setup (₹499) for ${restaurant.name} (Phone: ${activeSetupRequest.owner_phone}). Here are my paper menu photos:`)}`
+                      : `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`VIP Store Setup Menu Photos - ${restaurant.name}`)}&body=${encodeURIComponent(`Phone: ${activeSetupRequest.owner_phone}`)}`
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="px-5 py-3 rounded-2xl bg-[#0F766E] hover:bg-[#0D9488] text-white font-extrabold text-xs flex items-center gap-2 shadow-sm shrink-0 cursor-pointer"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Send Menu Photos on WhatsApp</span>
+                  <span>{SUPPORT_WHATSAPP_NUMBER ? 'Send Menu Photos on WhatsApp' : 'Email Menu Photos to Team'}</span>
                 </a>
               </div>
             )}
@@ -2871,13 +2923,13 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
               <div className="p-5 rounded-2xl bg-stone-50 border border-stone-200 flex flex-col sm:flex-row items-center justify-between gap-5">
                 <div className="flex items-center gap-4">
                   <div className="w-24 h-24 bg-white p-2 rounded-xl shadow-xs border border-stone-200 shrink-0">
-                    <img
-                      src={`https://api.qrserver.com/v1/create-qr-code/?size=200x200&margin=8&data=${encodeURIComponent(
-                        `${window.location.origin}/${restaurant.slug}?${selectedPreviewTable === 'master' ? '' : `table=${selectedPreviewTable}&`}mode=dine_in`
-                      )}`}
-                      alt={`Table ${selectedPreviewTable} QR`}
-                      className="w-full h-full object-contain"
-                    />
+                    {tableQrDataUrl && (
+                      <img
+                        src={tableQrDataUrl}
+                        alt={`Table ${selectedPreviewTable} QR`}
+                        className="w-full h-full object-contain"
+                      />
+                    )}
                   </div>
 
                   <div>
@@ -2903,18 +2955,16 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
                     <span>Print Standee</span>
                   </button>
 
-                  <a
-                    href={`https://api.qrserver.com/v1/create-qr-code/?size=600x600&margin=15&data=${encodeURIComponent(
-                      `${window.location.origin}/${restaurant.slug}?${selectedPreviewTable === 'master' ? '' : `table=${selectedPreviewTable}&`}mode=dine_in`
-                    )}`}
-                    download={`${restaurant.slug}-table-${selectedPreviewTable}-qr.png`}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="px-4 py-2 rounded-xl bg-white hover:bg-stone-100 text-slate-800 font-bold text-xs border border-stone-200 flex items-center gap-1.5 cursor-pointer"
-                  >
-                    <Download className="w-3.5 h-3.5 text-orange-600" />
-                    <span>Download PNG</span>
-                  </a>
+                  {tableQrDataUrl && (
+                    <a
+                      href={tableQrDataUrl}
+                      download={`${restaurant.slug}-table-${selectedPreviewTable}-qr.png`}
+                      className="px-4 py-2 rounded-xl bg-white hover:bg-stone-100 text-slate-800 font-bold text-xs border border-stone-200 flex items-center gap-1.5 cursor-pointer"
+                    >
+                      <Download className="w-3.5 h-3.5 text-orange-600" />
+                      <span>Download PNG</span>
+                    </a>
+                  )}
 
                   <a
                     href={`/${restaurant.slug}?table=${selectedPreviewTable}&mode=dine_in`}
@@ -3660,13 +3710,17 @@ export const OwnerDashboard: React.FC<OwnerDashboardProps> = ({ navigate }) => {
 
                 <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
                   <a
-                    href={`https://wa.me/919876543210?text=${encodeURIComponent(`Hi Menu Maps Team, I just submitted the ₹499 VIP Store Setup request for ${restaurant.name} (Phone: ${autoSetupPhone}). Here are my paper menu card photos:`)}`}
+                    href={
+                      SUPPORT_WHATSAPP_NUMBER
+                        ? `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Menu Maps Team, I just submitted the ₹499 VIP Store Setup request for ${restaurant.name} (Phone: ${autoSetupPhone}). Here are my paper menu card photos:`)}`
+                        : `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`VIP Store Setup Request - ${restaurant.name}`)}&body=${encodeURIComponent(`Phone: ${autoSetupPhone}`)}`
+                    }
                     target="_blank"
                     rel="noopener noreferrer"
                     className="px-5 py-3 rounded-2xl bg-[#0F766E] hover:bg-[#0D9488] text-white font-extrabold text-xs flex items-center gap-2 shadow-md cursor-pointer"
                   >
                     <MessageSquare className="w-4 h-4" />
-                    <span>Send Menu Card on WhatsApp Now</span>
+                    <span>{SUPPORT_WHATSAPP_NUMBER ? 'Send Menu Card on WhatsApp Now' : 'Email Menu Card to Team'}</span>
                   </a>
                   <button
                     type="button"

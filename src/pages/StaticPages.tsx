@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { 
   ShieldCheck, 
   Mail, 
@@ -18,6 +18,7 @@ import {
 import { useToast } from '../components/Toast';
 import { APP_NAME, SUPPORT_EMAIL, SUPPORT_WHATSAPP_URL, SUPPORT_WHATSAPP_NUMBER } from '../lib/constants';
 import { api } from '../lib/supabase';
+import { updatePageSeo } from '../lib/seo';
 
 interface StaticPageProps {
   type: 'about' | 'contact' | 'terms' | 'privacy';
@@ -35,6 +36,38 @@ export const StaticPage: React.FC<StaticPageProps> = ({ type, navigate }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [lastSubmittedName, setLastSubmittedName] = useState('');
+
+  useEffect(() => {
+    const metaByType: Record<StaticPageProps['type'], { title: string; desc: string; path: string }> = {
+      about: {
+        title: 'About Menu Maps – 100% Verified Counter Menus in Delhi NCR',
+        desc: 'Learn how Menu Maps brings transparent in-store counter pricing and zero-commission dining across Delhi NCR.',
+        path: 'https://menumaps.in/about',
+      },
+      contact: {
+        title: 'Contact & Support | Menu Maps Delhi NCR',
+        desc: 'Reach the Menu Maps team for cafe onboarding, menu updates, ownership verification, or general support.',
+        path: 'https://menumaps.in/contact',
+      },
+      terms: {
+        title: 'Terms of Service | Menu Maps',
+        desc: 'Terms governing use of Menu Maps directory, indicative counter menu pricing, and direct WhatsApp ordering.',
+        path: 'https://menumaps.in/terms',
+      },
+      privacy: {
+        title: 'Privacy Policy | Menu Maps',
+        desc: 'Privacy Policy explaining local storage bookmarks, GPS distance processing, and cookie practices on Menu Maps.',
+        path: 'https://menumaps.in/privacy',
+      },
+    };
+    const m = metaByType[type];
+    updatePageSeo({
+      title: m.title,
+      description: m.desc,
+      canonicalUrl: m.path,
+      ogType: 'website',
+    });
+  }, [type]);
 
   const handleContactSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -257,13 +290,17 @@ export const StaticPage: React.FC<StaticPageProps> = ({ type, navigate }) => {
 
               <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
                 <a
-                  href={`https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Menu Maps Team, I just submitted an inquiry from ${lastSubmittedName} on menumaps.in.`)}`}
+                  href={
+                    SUPPORT_WHATSAPP_NUMBER
+                      ? `https://wa.me/${SUPPORT_WHATSAPP_NUMBER}?text=${encodeURIComponent(`Hi Menu Maps Team, I just submitted an inquiry from ${lastSubmittedName} on menumaps.in.`)}`
+                      : `mailto:${SUPPORT_EMAIL}?subject=${encodeURIComponent(`Support Inquiry from ${lastSubmittedName}`)}`
+                  }
                   target="_blank"
                   rel="noopener noreferrer"
                   className="btn bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold px-6 py-3 rounded-full flex items-center gap-2 shadow-sm"
                 >
                   <MessageSquare className="w-4 h-4" />
-                  <span>Immediate WhatsApp Escalation</span>
+                  <span>{SUPPORT_WHATSAPP_NUMBER ? 'Immediate WhatsApp Escalation' : 'Email Support Directly'}</span>
                 </a>
                 <button
                   onClick={() => setSubmitted(false)}
@@ -376,46 +413,97 @@ export const StaticPage: React.FC<StaticPageProps> = ({ type, navigate }) => {
       </div>
 
       {/* Editorial Legal Document Layout */}
-      <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#EFEAE2] shadow-xs space-y-8 text-stone-700 leading-relaxed text-sm font-sans">
-        
-        <section className="space-y-2">
-          <h3 className="font-heading font-black text-lg text-[#1C1917]">
-            1. Overview & Core Mission
-          </h3>
-          <p>
-            Welcome to {APP_NAME}. By accessing or using our platform, you acknowledge and agree to these terms. {APP_NAME} operates as an independent community directory dedicated to consumer price transparency, in-store counter menu records, and direct non-intermediated contact between diners and food venues.
-          </p>
-        </section>
+      {isTerms ? (
+        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#EFEAE2] shadow-xs space-y-8 text-stone-700 leading-relaxed text-sm font-sans">
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              1. Acceptance of Terms
+            </h3>
+            <p>
+              By accessing or using {APP_NAME}, you agree to these Terms of Service. {APP_NAME} operates as an independent culinary discovery directory providing indicative counter menus, venue details, and direct non-intermediated contact between diners and food outlets.
+            </p>
+          </section>
 
-        <section className="space-y-2">
-          <h3 className="font-heading font-black text-lg text-[#1C1917]">
-            2. Offline-First Privacy & Local Storage
-          </h3>
-          <p>
-            We respect your privacy. {APP_NAME} does not sell, rent, or trade your personal contact details. Your saved cafes, favorite dishes, and food trails are stored securely in your own browser's local storage (Offline Vault). We do not require mandatory registration for public menu exploration.
-          </p>
-          <p>
-            When you request GPS coordinates via the Nearby hub, your coordinates are processed strictly inside your device's browser to compute mathematical distances (Haversine formula) to nearby restaurants.
-          </p>
-        </section>
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              2. Menu Accuracy &amp; Indicative Counter Pricing
+            </h3>
+            <p>
+              Dish names, dietary markers, and pricing displayed on {APP_NAME} reflect physical storefront menus and owner submissions. While we strive for freshness:
+            </p>
+            <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
+              <li>Counter rates are indicative and subject to seasonal revisions and statutory taxes (such as GST).</li>
+              <li>Final dish availability and preparation times must be confirmed directly with the restaurant.</li>
+              <li>Verified cafe owners retain full authority to claim and update their venue profiles at any time.</li>
+            </ul>
+          </section>
 
-        {/* Section required by Google AdSense & Advertising Networks */}
-        <section className="space-y-2">
-          <h3 className="font-heading font-black text-lg text-[#1C1917]">
-            3. Google AdSense & Third-Party Advertising Cookies
-          </h3>
-          <p>
-            To keep restaurant listings 100% free with 0% commissions for local Delhi kitchens, {APP_NAME} displays advertisements served by Google AdSense and third-party advertising partners:
-          </p>
-          <ul className="list-disc pl-5 space-y-1.5 text-stone-600 text-xs">
-            <li>
-              Third-party vendors, including Google, use cookies (such as the DoubleClick cookie) to serve ads based on a user's prior visits to {APP_NAME} or other websites across the Internet.
-            </li>
-            <li>
-              Google's use of advertising cookies enables it and its partners to serve relevant, non-intrusive ads to visitors based on their visit to our site and/or other sites on the web.
-            </li>
-            <li>
-              Users may opt out of personalized advertising at any time by visiting{' '}
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              3. Direct Ordering &amp; Zero Intermediary Liability
+            </h3>
+            <p>
+              {APP_NAME} is a discovery platform and does not act as a payment processor, courier, or food seller. Orders initiated via WhatsApp or telephone are fulfilled directly by the respective venue at their counter terms.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              4. Permitted Use &amp; Brand Marks
+            </h3>
+            <p>
+              All venue trademarks, logos, and external photographs remain the property of their respective owners. Automated scraping, fraudulent claim submissions, or spam reviews are prohibited.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              5. Legal Notices &amp; Corrections
+            </h3>
+            <p>
+              For takedowns, trademark inquiries, or listing updates, contact{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#D8350F] font-bold hover:underline">
+                {SUPPORT_EMAIL}
+              </a>.
+            </p>
+          </section>
+
+          <div className="pt-6 border-t border-[#EFEAE2] flex items-center justify-between text-xs text-stone-500">
+            <button
+              onClick={() => navigate('/')}
+              className="text-[#FF5A36] font-bold hover:underline"
+            >
+              ← Return to Home
+            </button>
+            <span>{APP_NAME} Terms of Service</span>
+          </div>
+        </div>
+      ) : (
+        <div className="bg-white rounded-3xl p-8 sm:p-12 border border-[#EFEAE2] shadow-xs space-y-8 text-stone-700 leading-relaxed text-sm font-sans">
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              1. Privacy-First Discovery
+            </h3>
+            <p>
+              {APP_NAME} is built for zero-friction public exploration without mandatory user sign-ups. We do not sell, rent, or broker personal diner contact details to third parties.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              2. Browser Local Storage &amp; GPS Processing
+            </h3>
+            <p>
+              Saved bookmarks, dietary preferences, and recent cafe views are kept in your browser&apos;s local storage. When you grant optional GPS permission for Nearby Discovery or the Interactive Map, coordinates are processed on your device to compute distances and are not sold or tracked externally.
+            </p>
+          </section>
+
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              3. Cookies &amp; Advertising Partners
+            </h3>
+            <p>
+              To keep cafe listings commission-free, {APP_NAME} may display advertisements through partners such as Google AdSense, which may use standard cookies to serve relevant ads. You can manage ad personalization via{' '}
               <a
                 href="https://www.google.com/settings/ads"
                 target="_blank"
@@ -423,8 +511,8 @@ export const StaticPage: React.FC<StaticPageProps> = ({ type, navigate }) => {
                 className="text-[#FF5A36] font-bold underline"
               >
                 Google Ads Settings
-              </a>
-              {' '}or through{' '}
+              </a>{' '}
+              or{' '}
               <a
                 href="https://www.aboutads.info"
                 target="_blank"
@@ -433,56 +521,41 @@ export const StaticPage: React.FC<StaticPageProps> = ({ type, navigate }) => {
               >
                 www.aboutads.info
               </a>.
-            </li>
-          </ul>
-        </section>
+            </p>
+          </section>
 
-        <section className="space-y-2">
-          <h3 className="font-heading font-black text-lg text-[#1C1917]">
-            4. Menu Accuracy & Indicative Counter Pricing
-          </h3>
-          <p>
-            Menu items, photographs, spice levels, and pricing data displayed on {APP_NAME} reflect in-store physical menus and direct verified cafe submissions. While we endeavor to keep all information updated and accurate:
-          </p>
-          <ul className="list-disc pl-5 space-y-1 text-stone-600 text-xs">
-            <li>Prices are indicative counter rates subject to seasonal updates and statutory local taxes (e.g. GST).</li>
-            <li>Item availability and daily preparation times are confirmed directly by the venue via WhatsApp or phone.</li>
-            <li>Restaurant owners retain full rights to request updates or claim their official profile via our verification portal.</li>
-          </ul>
-        </section>
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              4. Owner Verification &amp; Support Submissions
+            </h3>
+            <p>
+              Contact inquiries and restaurant ownership claims submitted through our forms are retained solely to respond to requests and verify business authorization.
+            </p>
+          </section>
 
-        <section className="space-y-2">
-          <h3 className="font-heading font-black text-lg text-[#1C1917]">
-            5. Direct WhatsApp Connect & 0% Commissions
-          </h3>
-          <p>
-            {APP_NAME} acts solely as a discovery conduit. Orders initiated via our WhatsApp drawer are transmitted directly to the restaurant's registered telephone line. {APP_NAME} charges zero marketplace fees, handles no payments, and does not retain consumer banking details.
-          </p>
-        </section>
+          <section className="space-y-2">
+            <h3 className="font-heading font-black text-lg text-[#1C1917]">
+              5. Data Rights &amp; Removal Requests
+            </h3>
+            <p>
+              To request deletion or correction of submitted owner or inquiry details, email{' '}
+              <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#D8350F] font-bold hover:underline">
+                {SUPPORT_EMAIL}
+              </a>.
+            </p>
+          </section>
 
-        <section className="space-y-2">
-          <h3 className="font-heading font-black text-lg text-[#1C1917]">
-            6. Inquiries & Data Rights
-          </h3>
-          <p>
-            For any rights requests, copyright notices, or directory corrections, please contact our team at{' '}
-            <a href={`mailto:${SUPPORT_EMAIL}`} className="text-[#D8350F] font-bold hover:underline">
-              {SUPPORT_EMAIL}
-            </a>.
-          </p>
-        </section>
-
-        {/* Footer Navigation */}
-        <div className="pt-6 border-t border-[#EFEAE2] flex items-center justify-between text-xs text-stone-500">
-          <button
-            onClick={() => navigate('/')}
-            className="text-[#FF5A36] font-bold hover:underline"
-          >
-            ← Return to Home
-          </button>
-          <span>{APP_NAME} Transparency Initiative</span>
+          <div className="pt-6 border-t border-[#EFEAE2] flex items-center justify-between text-xs text-stone-500">
+            <button
+              onClick={() => navigate('/')}
+              className="text-[#FF5A36] font-bold hover:underline"
+            >
+              ← Return to Home
+            </button>
+            <span>{APP_NAME} Privacy Policy</span>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   );
 };

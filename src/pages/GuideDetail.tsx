@@ -17,7 +17,7 @@ import {
   Bookmark
 } from 'lucide-react';
 import { getGuideBySlug, FOOD_GUIDES, FoodGuideItem } from '../data/foodGuidesData';
-import { getMasterSeedData } from '../lib/supabase';
+import { getMasterSeedData, loadMasterSeedData } from '../lib/supabase';
 import { MenuItem, Restaurant } from '../types/database';
 import { updatePageSeo } from '../lib/seo';
 import { CravingShufflerWidget } from '../components/guides/CravingShufflerWidget';
@@ -34,10 +34,24 @@ export const GuideDetail: React.FC<GuideDetailProps> = ({ slug, navigate }) => {
   const [activeFilter, setActiveFilter] = useState<string>('All Cravings');
   const [selectedHighlightDish, setSelectedHighlightDish] = useState<string | null>(null);
   const [copiedLink, setCopiedLink] = useState(false);
+  const [seedTick, setSeedTick] = useState(0);
   const dishGridRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    let active = true;
+    loadMasterSeedData()
+      .then(() => {
+        if (active) setSeedTick((t) => t + 1);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Load real restaurants and dishes
   const { matchedDishes, matchedRestaurants } = useMemo(() => {
+    void seedTick;
     if (!guide) return { matchedDishes: [], matchedRestaurants: [] };
 
     try {

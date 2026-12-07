@@ -4,20 +4,17 @@ import {
   Search
 } from 'lucide-react';
 import { MenuMapLogo } from './Logo';
-import { getBookmarks } from '../lib/bookmarks';
 import { LocationPickerModal } from './LocationPickerModal';
 import { useLocationContext } from '../context/LocationContext';
 
 interface NavbarProps {
   currentPath: string;
   navigate: (path: string) => void;
-  city?: string;
 }
 
 export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
   const { currentLocation, openLocationModal } = useLocationContext();
   const [scrolled, setScrolled] = useState(false);
-  const [savedCount, setSavedCount] = useState(0);
 
   const isHome = currentPath === '/' || currentPath === '';
 
@@ -27,16 +24,6 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
     };
     window.addEventListener('scroll', handleScroll);
     return () => window.removeEventListener('scroll', handleScroll);
-  }, []);
-
-  useEffect(() => {
-    const updateCount = () => {
-      const b = getBookmarks();
-      setSavedCount(b.restaurants.length + b.dishes.length + b.collections.length);
-    };
-    updateCount();
-    window.addEventListener('menumap_bookmarks_updated', updateCount);
-    return () => window.removeEventListener('menumap_bookmarks_updated', updateCount);
   }, []);
 
   const navLinks: { label: string; path: string; badge?: string }[] = [
@@ -85,12 +72,37 @@ export const Navbar: React.FC<NavbarProps> = ({ currentPath, navigate }) => {
           {/* Desktop Nav Links */}
           <nav aria-label="Main" className="hidden md:flex items-center gap-2 lg:gap-3">
             {navLinks.map((link) => {
+              const normPath = (currentPath.split('?')[0].replace(/\/+$/, '') || '/').toLowerCase();
+              const isNonRestaurant =
+                normPath === '/' ||
+                normPath === '/dishes' ||
+                normPath.startsWith('/dishes/') ||
+                normPath === '/dish-radar' ||
+                normPath === '/cravings' ||
+                normPath.startsWith('/food/') ||
+                normPath.startsWith('/dish/') ||
+                normPath === '/map' ||
+                normPath === '/ask-map' ||
+                normPath === '/search' ||
+                normPath === '/guides' ||
+                normPath.startsWith('/guides/') ||
+                normPath === '/food-guides' ||
+                normPath.startsWith('/food-guides/') ||
+                normPath === '/about' ||
+                normPath === '/contact' ||
+                normPath === '/terms' ||
+                normPath === '/privacy' ||
+                normPath === '/list-cafe' ||
+                normPath === '/bookmarks' ||
+                normPath.startsWith('/owner') ||
+                normPath === '/claim-verify' ||
+                normPath === '/admin-secure-panel2010';
               const isActive =
-                (link.path === '/restaurants' && (currentPath === '/restaurants' || currentPath.startsWith('/restaurant/'))) ||
-                (link.path === '/dishes' && (currentPath === '/dishes' || currentPath === '/dish-radar' || currentPath === '/cravings' || currentPath.startsWith('/food/') || currentPath.startsWith('/dish/'))) ||
-                (link.path === '/map' && (currentPath === '/map' || currentPath === '/ask-map')) ||
-                (link.path === '/search' && (currentPath === '/search' || currentPath.startsWith('/search'))) ||
-                (link.path === '/guides' && (currentPath === '/guides' || currentPath.startsWith('/guides/') || currentPath === '/food-guides' || currentPath.startsWith('/food-guides/')));
+                (link.path === '/restaurants' && (normPath === '/restaurants' || normPath === '/nearby' || normPath.startsWith('/restaurant/') || !isNonRestaurant)) ||
+                (link.path === '/dishes' && (normPath === '/dishes' || normPath === '/dish-radar' || normPath === '/cravings' || normPath.startsWith('/food/') || normPath.startsWith('/dish/'))) ||
+                (link.path === '/map' && (normPath === '/map' || normPath === '/ask-map')) ||
+                (link.path === '/search' && normPath === '/search') ||
+                (link.path === '/guides' && (normPath === '/guides' || normPath.startsWith('/guides/') || normPath === '/food-guides' || normPath.startsWith('/food-guides/')));
 
               return (
                 <a

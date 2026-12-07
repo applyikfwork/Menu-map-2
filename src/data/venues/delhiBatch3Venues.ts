@@ -76636,7 +76636,7 @@ export const BATCH3_MENU_ITEMS: MenuItem[] = [
     "restaurant_id": "76000000-0000-4000-8000-000000000014",
     "category_id": "76100000-0000-4000-8000-000000000054",
     "name": "Butter Naan",
-    "slug": "chawlas-2-butter-naan-113",
+    "slug": "chawlas-2-butter-naan-rohini-113",
     "description": "Fluffy leavened tandoori flatbread basted with rich dairy butter",
     "price": 45,
     "image_url": "https://images.unsplash.com/photo-1563379091339-03b21ab4a4f8?w=800&auto=format&fit=crop&q=80",

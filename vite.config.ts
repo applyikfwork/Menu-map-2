@@ -13,29 +13,37 @@ export default defineConfig(() => {
     },
     build: {
       chunkSizeWarningLimit: 1000,
-      rollupOptions: {
+      rolldownOptions: {
         output: {
-          manualChunks(id) {
-            const normalized = id.replace(/\\/g, '/');
-            if (normalized.includes('node_modules')) {
-              if (normalized.includes('/react/') || normalized.includes('/react-dom/')) {
-                return 'vendor-react';
-              }
-              if (normalized.includes('lucide-react') || normalized.includes('motion')) {
-                return 'vendor-ui';
-              }
-              if (normalized.includes('@supabase')) {
-                return 'vendor-supabase';
-              }
-            }
-            // Code-split heavy static datasets so the main application code loads instantly
-            if (
-              normalized.includes('/src/data/venues/') ||
-              normalized.includes('/src/lib/seedData') ||
-              normalized.includes('/src/lib/delhiLocationsData')
-            ) {
-              return 'data-venues';
-            }
+          codeSplitting: {
+            groups: [
+              {
+                name: 'vendor-react',
+                priority: 30,
+                test: /node_modules[\\/](react|react-dom)[\\/]/,
+              },
+              {
+                name: 'vendor-ui',
+                priority: 25,
+                test: /node_modules[\\/](lucide-react|motion)[\\/]/,
+              },
+              {
+                name: 'vendor-supabase',
+                priority: 25,
+                test: /node_modules[\\/]@supabase[\\/]/,
+              },
+              {
+                name: 'starter-shared',
+                priority: 20,
+                minSize: 0,
+                test: /[\\/]src[\\/](data[\\/]venues[\\/]extraZoneVenues|lib[\\/](slugify|dishImageRegistry))/,
+              },
+              {
+                name: 'data-venues',
+                priority: 10,
+                test: /[\\/]src[\\/](data[\\/]venues[\\/](?!extraZoneVenues)|lib[\\/]seedData)/,
+              },
+            ],
           },
         },
       },

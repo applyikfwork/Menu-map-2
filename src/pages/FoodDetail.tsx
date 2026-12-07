@@ -100,7 +100,7 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
         description: `View verified counter price for ${item.name} at ${rest?.name || 'Delhi'}. Only ₹${item.price} with 0% delivery app markup. View ingredients, dietary details, and direct WhatsApp counter ordering on Menu Maps.`,
         canonicalUrl: dishUrl,
         ogImage: item.image_url || rest?.cover_image_url,
-        ogType: 'food',
+        ogType: 'website',
         jsonLd: dishSchema,
       });
 
@@ -118,7 +118,9 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
         .replace(/[^a-z0-9 ]/g, '')
         .split(/\s+/)
         .filter((w) => w.length > 2);
-      const isCurrentVeg = item.dietary_tags?.includes('Veg');
+      const isCurrentVeg = (item.dietary_tags || []).some((t) =>
+        ['Veg', 'Pure Veg', 'Vegan', 'Vegetarian'].includes(t)
+      );
 
       const scoredSimilar = allDishes
         .filter((i) => i.id !== item.id && i.restaurant_id !== item.restaurant_id)
@@ -135,7 +137,9 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
           if (candidate.category_id === item.category_id) score += 2.0;
 
           // 3. Dietary tag alignment
-          const isCandidateVeg = candidate.dietary_tags?.includes('Veg');
+          const isCandidateVeg = (candidate.dietary_tags || []).some((t) =>
+            ['Veg', 'Pure Veg', 'Vegan', 'Vegetarian'].includes(t)
+          );
           if (isCurrentVeg === isCandidateVeg) score += 1.5;
 
           // 4. Price bracket proximity (within 30%)

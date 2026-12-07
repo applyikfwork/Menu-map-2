@@ -54,7 +54,7 @@ import {
   GalleryCategory
 } from '../types/database';
 import { api, getCurrentOwnerSession } from '../lib/supabase';
-import { getRestaurantQrConfig, RestaurantQrConfig } from '../lib/qrConfig';
+import { getRestaurantQrConfig, hydrateRestaurantQrConfig, RestaurantQrConfig } from '../lib/qrConfig';
 import { compressImageFile } from '../lib/imageCompressor';
 import { isBookmarked, toggleBookmark } from '../lib/bookmarks';
 import { RestaurantCard } from '../components/RestaurantCard';
@@ -293,7 +293,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       updatePageSeo({
         title: 'Menu Maps – Real Menus, Cafes & Restaurant Discovery',
         description: 'Discover the best cafes, restaurants, and trending dishes near you with real menus, verified prices, and curated collections.',
-        canonicalUrl: window.location.origin,
+        canonicalUrl: `${window.location.origin}/`,
       });
     };
   }, [slug]);
@@ -419,6 +419,9 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       setGalleryImages(gallery);
       setOwnerSession(getCurrentOwnerSession());
       setQrConfig(getRestaurantQrConfig(rest.id, rest.whatsapp_number || rest.phone));
+      hydrateRestaurantQrConfig(rest.id, rest.whatsapp_number || rest.phone)
+        .then((remoteCfg) => setQrConfig(remoteCfg))
+        .catch(() => {});
 
       // SEO & AEO Graph
       const pageUrl = `https://menumaps.in/restaurant/${rest.slug}`;
@@ -429,7 +432,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
         description: `Explore ${rest.name} in ${rest.city_area || rest.city}. View live digital menu with verified prices, dish photos, address (${rest.address_line1}), opening timings, and 0% commission direct WhatsApp ordering.`,
         canonicalUrl: pageUrl,
         ogImage: rest.cover_image_url,
-        ogType: 'restaurant.restaurant',
+        ogType: 'restaurant',
         jsonLd: restaurantSchema,
       });
 
@@ -866,7 +869,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             {/* Rating */}
             <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-50/80 border border-amber-200/80 text-amber-950 font-bold price-num">
               <Star className="w-3.5 h-3.5 fill-amber-400 text-amber-400" />
-              <span>{restaurant.rating ? restaurant.rating.toFixed(1) : '4.6'}</span>
+              <span>{(restaurant.rating_avg || restaurant.rating || 4.6).toFixed(1)}</span>
               <span className="text-stone-500 font-medium">({reviews.length || restaurant.rating_count || 120}+)</span>
             </div>
 
@@ -942,7 +945,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 const rawPhone = restaurant.whatsapp_number || restaurant.phone;
                 if (rawPhone) {
                   const phone = rawPhone.replace(/[^0-9]/g, '');
-                  window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`)}`, '_blank');
+                  window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`)}`, '_blank', 'noopener,noreferrer');
                 } else {
                   showToast('Direct counter WhatsApp active for orders below.', 'info');
                 }
@@ -986,6 +989,18 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 <PhoneCall className="w-4 h-4 text-stone-600" />
                 <span>Call</span>
               </a>
+            )}
+
+            {/* Reserve Table Modal Trigger */}
+            {(restaurant.whatsapp_number || restaurant.phone) && (
+              <button
+                type="button"
+                onClick={() => setShowReservationModal(true)}
+                className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#EAE5DD] min-h-[46px] px-4 text-sm font-semibold flex items-center gap-2 cursor-pointer"
+              >
+                <Calendar className="w-4 h-4 text-[#D8350F]" />
+                <span>Reserve Table</span>
+              </button>
             )}
 
             {/* Dynamic In-Restaurant Mode Toggle */}
@@ -1060,12 +1075,16 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                     </p>
                   </div>
 
-                  {activeAnnouncement.action_label && (
+                  {activeAnnouncement.action_label && (activeAnnouncement.action_url?.startsWith('http') || restaurant.whatsapp_number || restaurant.phone) && (
                     <a
                       href={
                         activeAnnouncement.action_url?.startsWith('http')
                           ? activeAnnouncement.action_url
-                          : `https://wa.me/${(restaurant.whatsapp_number || restaurant.phone || '919876543210').replace(/[^0-9]/g, '')}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am inquiring about your announcement: "${activeAnnouncement.title}" on Menu Maps.`)}`
+                          : (() => {
+                              const digits = (restaurant.whatsapp_number || restaurant.phone || '').replace(/\D/g, '');
+                              const waNum = digits.length === 10 ? `91${digits}` : digits;
+                              return `https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am inquiring about your announcement: "${activeAnnouncement.title}" on Menu Maps.`)}`;
+                            })()
                       }
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1271,7 +1290,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                           const rawPhone = restaurant.whatsapp_number || restaurant.phone;
                           if (rawPhone) {
                             const phone = rawPhone.replace(/[^0-9]/g, '');
-                            window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your menu on Menu Maps. Could you please share today's menu card and prices?`)}`, '_blank');
+                            window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your menu on Menu Maps. Could you please share today's menu card and prices?`)}`, '_blank', 'noopener,noreferrer');
                           }
                         }}
                         className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-sm inline-flex items-center gap-2 cursor-pointer"
@@ -2346,7 +2365,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             const rawPhone = restaurant.whatsapp_number || restaurant.phone;
             if (rawPhone) {
               const phone = rawPhone.replace(/[^0-9]/g, '');
-              window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`)}`, '_blank');
+              window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`)}`, '_blank', 'noopener,noreferrer');
             } else {
               setShowOrderDrawer(true);
             }

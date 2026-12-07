@@ -330,8 +330,50 @@ DROP POLICY IF EXISTS "Public and Admin full access on site_settings" ON public.
 -- Ensure all columns exist for existing deployments
 ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS map_profile_done BOOLEAN DEFAULT FALSE;
 ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS google_maps_url TEXT;
+ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS menu_pages JSONB DEFAULT '[]'::jsonb;
 
+-- Note: For production hardening, enable Supabase Auth for xyzapplywork@gmail.com and replace USING (TRUE) writes with public.is_admin().
 CREATE POLICY "Public and Admin full access on site_settings" ON public.site_settings
+  FOR ALL USING (TRUE) WITH CHECK (TRUE);
+
+-- 11b. Contact Inquiries & Store Setup Requests Tables
+CREATE TABLE IF NOT EXISTS public.contact_inquiries (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  name TEXT NOT NULL,
+  email TEXT NOT NULL,
+  phone TEXT,
+  topic TEXT,
+  message TEXT NOT NULL,
+  status TEXT DEFAULT 'new',
+  created_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+CREATE TABLE IF NOT EXISTS public.store_setup_requests (
+  id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+  restaurant_id UUID REFERENCES public.restaurants(id) ON DELETE CASCADE,
+  restaurant_name TEXT NOT NULL,
+  owner_name TEXT,
+  owner_phone TEXT NOT NULL,
+  owner_email TEXT,
+  status TEXT DEFAULT 'pending',
+  notes TEXT,
+  created_at TIMESTAMPTZ DEFAULT NOW(),
+  updated_at TIMESTAMPTZ DEFAULT NOW()
+);
+
+ALTER TABLE public.contact_inquiries ENABLE ROW LEVEL SECURITY;
+ALTER TABLE public.store_setup_requests ENABLE ROW LEVEL SECURITY;
+
+DROP POLICY IF EXISTS "Public can submit contact inquiries" ON public.contact_inquiries;
+CREATE POLICY "Public can submit contact inquiries" ON public.contact_inquiries
+  FOR INSERT WITH CHECK (TRUE);
+
+DROP POLICY IF EXISTS "Admin can manage contact inquiries" ON public.contact_inquiries;
+CREATE POLICY "Admin can manage contact inquiries" ON public.contact_inquiries
+  FOR SELECT USING (public.is_admin());
+
+DROP POLICY IF EXISTS "Public and Admin access on store_setup_requests" ON public.store_setup_requests;
+CREATE POLICY "Public and Admin access on store_setup_requests" ON public.store_setup_requests
   FOR ALL USING (TRUE) WITH CHECK (TRUE);
 
 -- 12. Restaurant Claims Table (Owner verification & approval)
@@ -392,6 +434,7 @@ EXCEPTION
 END $$;
 CREATE INDEX IF NOT EXISTS idx_restaurant_owners_email ON public.restaurant_owners (LOWER(owner_email));
 CREATE INDEX IF NOT EXISTS idx_restaurant_owners_rest_id ON public.restaurant_owners (restaurant_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_restaurant_owners_email_rest_unique ON public.restaurant_owners (LOWER(owner_email), restaurant_id);
 
 -- 14. Restaurant Announcements Table
 CREATE TABLE IF NOT EXISTS public.restaurant_announcements (
@@ -565,6 +608,7 @@ EXCEPTION
 END $$;
 CREATE INDEX IF NOT EXISTS idx_restaurant_owners_email ON public.restaurant_owners (LOWER(owner_email));
 CREATE INDEX IF NOT EXISTS idx_restaurant_owners_rest_id ON public.restaurant_owners (restaurant_id);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_restaurant_owners_email_rest_unique ON public.restaurant_owners (LOWER(owner_email), restaurant_id);
 
 -- 5b. Upgrade restaurants table with logo, claim, and ground policy support
 ALTER TABLE public.restaurants ADD COLUMN IF NOT EXISTS logo_url TEXT;

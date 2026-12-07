@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import { api, getCurrentOwnerSession } from '../lib/supabase';
 import { useToast } from '../components/Toast';
+import { updatePageSeo } from '../lib/seo';
 
 interface OwnerLoginProps {
   navigate: (path: string) => void;
@@ -24,6 +25,11 @@ export const OwnerLogin: React.FC<OwnerLoginProps> = ({ navigate }) => {
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
+    updatePageSeo({
+      title: 'Cafe Owner Login | Menu Maps',
+      description: 'Sign in to manage your Menu Maps restaurant profile and counter menu.',
+      noIndex: true,
+    });
     const session = getCurrentOwnerSession();
     if (session) {
       navigate('/owner/dashboard');

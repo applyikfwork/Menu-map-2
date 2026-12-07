@@ -18,7 +18,7 @@ import {
   CheckCircle2,
 } from 'lucide-react';
 import { Restaurant, MenuItem } from '../types/database';
-import { api, getMasterSeedData } from '../lib/supabase';
+import { getMasterSeedData } from '../lib/supabase';
 import {
   calculateDistanceKm,
   GeoCoordinates,
@@ -26,8 +26,10 @@ import {
 } from '../lib/location';
 import { DELHI_LOCATIONS } from '../lib/delhiLocationsData';
 import { useLocationContext } from '../context/LocationContext';
+import { useDiscovery } from '../context/DiscoveryContext';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { FoodItemCard } from '../components/FoodItemCard';
+import { updatePageSeo } from '../lib/seo';
 import { MealCravingStories } from '../components/discovery/MealCravingStories';
 import { QuickFilterPills } from '../components/discovery/QuickFilterPills';
 import { getSmartDishImage } from '../lib/dishImageRegistry';
@@ -52,7 +54,7 @@ const FEATURED_NEIGHBORHOODS = [
     image: 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=700&auto=format&fit=crop&q=80',
   },
   {
-    id: 'hauz-khas',
+    id: 'hauz-khas-village',
     name: 'Hauz Khas Village',
     subtitle: 'Lakeside & Sunset Rooftops',
     metro: 'Hauz Khas Metro',
@@ -92,6 +94,7 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
 
   const { currentLocation, selectLocality, openLocationModal, detectLiveGps, isLocating } =
     useLocationContext();
+  const { engine, isReady } = useDiscovery();
 
   const userCoords: GeoCoordinates | null = useMemo(() => {
     if (currentLocation.latitude && currentLocation.longitude) {
@@ -108,27 +111,22 @@ export const Home: React.FC<HomeProps> = ({ navigate }) => {
   >('All');
 
   useEffect(() => {
-    loadHomeData();
+    updatePageSeo({
+      title: 'Menu Maps – Real Menus, Cafes & Restaurant Discovery',
+      description: 'Discover the best cafes, restaurants, and trending dishes across Delhi NCR with real counter menus, verified prices, and interactive discovery.',
+      canonicalUrl: 'https://menumaps.in/',
+      ogType: 'website',
+    });
   }, []);
 
-  const loadHomeData = async () => {
-    try {
-      const [restData, itemData] = await Promise.all([
-        api.getRestaurants(true),
-        api.getMenuItems(),
-      ]);
-      if (restData && restData.length > 0) {
-        setRestaurants(restData);
-      }
-      if (itemData && itemData.length > 0) {
-        setMenuItems(itemData.filter((i) => i.is_available));
-      }
-    } catch (e) {
-      console.error('Error loading home data:', e);
-    } finally {
-      setLoading(false);
-    }
-  };
+  // Sync smoothly once DiscoveryContext completes full lazy 770-venue + cloud hydration (zero duplicate API fetches)
+  useEffect(() => {
+    const allRests = engine.getAllRestaurants();
+    const allItems = engine.getAllDishes();
+    if (allRests.length > 0) setRestaurants(allRests);
+    if (allItems.length > 0) setMenuItems(allItems.filter((i) => i.is_available));
+    setLoading(false);
+  }, [engine, isReady]);
 
   const handleSearchSubmit = (e?: React.FormEvent) => {
     if (e) e.preventDefault();

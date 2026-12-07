@@ -82,6 +82,7 @@ export const MapDiscovery: React.FC<MapDiscoveryProps> = ({
 
   const inputRef = useRef<HTMLInputElement | null>(null);
   const initializedRef = useRef(false);
+  const fullHydratedRef = useRef(restaurants.length > 50);
 
   const voiceSupported = useMemo(
     () =>
@@ -203,6 +204,21 @@ export const MapDiscovery: React.FC<MapDiscoveryProps> = ({
       userLabel: initialQuery.trim() ? initialQuery.trim() : '',
     });
   }, [restaurants.length, initialQuery, executePrompt]);
+
+  // Re-evaluate automatically once full 770-cafe dataset finishes lazy hydration
+  useEffect(() => {
+    if (!fullHydratedRef.current && restaurants.length > 50 && turns.length > 0) {
+      fullHydratedRef.current = true;
+      const currentLast = turns[turns.length - 1];
+      if (currentLast) {
+        executePrompt(currentLast.response.intent.rawQuery || 'Best cafes near me', {
+          userLabel: currentLast.userPrompt,
+          intentOverride: currentLast.response.intent,
+          replaceLast: true,
+        });
+      }
+    }
+  }, [restaurants.length, turns, executePrompt]);
 
   // Re-evaluate latest turn when user changes GPS or Locality
   useEffect(() => {

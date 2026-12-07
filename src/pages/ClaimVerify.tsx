@@ -16,6 +16,7 @@ import {
 import { api } from '../lib/supabase';
 import { RestaurantClaim, Restaurant } from '../types/database';
 import { useToast } from '../components/Toast';
+import { updatePageSeo } from '../lib/seo';
 
 interface ClaimVerifyProps {
   navigate: (path: string) => void;
@@ -31,6 +32,14 @@ export const ClaimVerify: React.FC<ClaimVerifyProps> = ({ navigate, searchParams
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [claim, setClaim] = useState<RestaurantClaim | null>(null);
   const [restaurant, setRestaurant] = useState<Restaurant | null>(null);
+
+  useEffect(() => {
+    updatePageSeo({
+      title: 'Claim Ownership Activation | Menu Maps',
+      description: 'Activate verified restaurant ownership on Menu Maps.',
+      noIndex: true,
+    });
+  }, []);
 
   // Form State
   const [password, setPassword] = useState('');

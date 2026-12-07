@@ -58,6 +58,7 @@ if (restaurantSlugs.size === 0) {
 const corePages = [
   { path: '', freq: 'daily', prio: '1.0' },
   { path: 'restaurants', freq: 'daily', prio: '0.9' },
+  { path: 'dishes', freq: 'daily', prio: '0.9' },
   { path: 'guides', freq: 'daily', prio: '0.9' },
   { path: 'nearby', freq: 'daily', prio: '0.9' },
   { path: 'map', freq: 'daily', prio: '0.9' },

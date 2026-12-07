@@ -28,16 +28,54 @@ import {
   StoreSetupStatus,
 } from '../types/database';
 import { discoveryEngine } from './engine/discoveryEngine';
-import { generateSeedData, SeedDataset } from './seedData';
+import {
+  EXTRA_ZONE_RESTAURANTS,
+  EXTRA_ZONE_CATEGORIES,
+  EXTRA_ZONE_MENU_ITEMS,
+} from '../data/venues/extraZoneVenues';
+import { slugify } from './slugify';
+export { slugify };
+
+export interface SeedDataset {
+  restaurants: Restaurant[];
+  categories: MenuCategory[];
+  menuItems: MenuItem[];
+  collections: Collection[];
+  collectionItems: CollectionItem[];
+}
+
+// Lightweight instant starter dataset (~45 KB) for immediate frame-1 render while full 770-venue dataset streams lazily
+const STARTER_SEED_DATA: SeedDataset = {
+  restaurants: EXTRA_ZONE_RESTAURANTS,
+  categories: EXTRA_ZONE_CATEGORIES,
+  menuItems: EXTRA_ZONE_MENU_ITEMS,
+  collections: [],
+  collectionItems: [],
+};
 
 // Master in-memory dataset cache (immune to browser localStorage 5MB quota)
 let masterSeedData: SeedDataset | null = null;
+let seedLoadPromise: Promise<SeedDataset> | null = null;
 
 export function getMasterSeedData(): SeedDataset {
-  if (!masterSeedData) {
-    masterSeedData = generateSeedData();
+  return masterSeedData || STARTER_SEED_DATA;
+}
+
+export async function loadMasterSeedData(): Promise<SeedDataset> {
+  if (masterSeedData) return masterSeedData;
+  if (!seedLoadPromise) {
+    seedLoadPromise = safeDynamicImport(() => import('./seedData'))
+      .then((mod) => {
+        masterSeedData = mod.generateSeedData();
+        return masterSeedData;
+      })
+      .catch((err) => {
+        console.warn('Dynamic seedData import warning:', err);
+        seedLoadPromise = null;
+        return STARTER_SEED_DATA;
+      });
   }
-  return masterSeedData;
+  return seedLoadPromise;
 }
 
 export const ADMIN_EMAIL = 'xyzapplywork@gmail.com';
@@ -72,6 +110,7 @@ export function getSavedSupabaseConfig(): SupabaseConfig {
 export function saveSupabaseConfig(config: SupabaseConfig) {
   try {
     localStorage.setItem(CONFIG_KEY, JSON.stringify(config));
+    supabaseInstance = null;
   } catch (e) {
     console.error('Failed to save Supabase config', e);
   }
@@ -148,20 +187,28 @@ const VERSION_KEY = `${STORAGE_PREFIX}data_version`;
 let seedInitPromise: Promise<void> | null = null;
 
 export async function ensureSeedInitialized(): Promise<void> {
-  try {
-    getMasterSeedData();
-    if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(VERSION_KEY, CURRENT_DATA_VERSION);
-    }
-  } catch (e) {
-    console.error('Error auto-seeding verified restaurant data:', e);
+  if (masterSeedData) return;
+  if (!seedInitPromise) {
+    seedInitPromise = loadMasterSeedData()
+      .then(() => {
+        if (typeof localStorage !== 'undefined') {
+          localStorage.setItem(VERSION_KEY, CURRENT_DATA_VERSION);
+        }
+      })
+      .catch((e) => {
+        console.error('Error auto-seeding verified restaurant data:', e);
+        seedInitPromise = null;
+      });
   }
+  return seedInitPromise;
 }
 
 export async function forceReseedData(): Promise<void> {
   try {
     masterSeedData = null; // Forces immediate clean re-evaluation from seedData
-    const seed = getMasterSeedData();
+    seedLoadPromise = null;
+    seedInitPromise = null;
+    const seed = await loadMasterSeedData();
     if (typeof localStorage !== 'undefined') {
       // Clean out obsolete full arrays that broke browser 5MB quota
       localStorage.removeItem(`${STORAGE_PREFIX}tbl_menu_items`);
@@ -353,19 +400,23 @@ export function clearAdminSession() {
   localStorage.removeItem(AUTH_SESSION_KEY);
 }
 
-export const ADMIN_CUSTOM_PASS_KEY = `${STORAGE_PREFIX}admin_custom_password`;
+export const ADMIN_CUSTOM_PASS_KEY = `${STORAGE_PREFIX}admin_custom_password_hash`;
+const LEGACY_ADMIN_CUSTOM_PASS_KEY = `${STORAGE_PREFIX}admin_custom_password`;
 
 export function getAdminCustomPassword(): string | null {
   try {
+    localStorage.removeItem(LEGACY_ADMIN_CUSTOM_PASS_KEY);
     return localStorage.getItem(ADMIN_CUSTOM_PASS_KEY);
   } catch (e) {
     return null;
   }
 }
 
-export function setAdminCustomPassword(pass: string): void {
+export async function setAdminCustomPassword(pass: string): Promise<void> {
   try {
-    localStorage.setItem(ADMIN_CUSTOM_PASS_KEY, pass.trim());
+    const hashed = await hashPassword(pass.trim());
+    localStorage.setItem(ADMIN_CUSTOM_PASS_KEY, hashed);
+    localStorage.removeItem(LEGACY_ADMIN_CUSTOM_PASS_KEY);
   } catch (e) {
     console.error('Failed to save admin password:', e);
   }
@@ -378,8 +429,8 @@ export async function adminLogin(password: string, email: string): Promise<{ suc
   }
 
   const cleanPass = (password || '').trim();
-  if (!cleanPass) {
-    return { success: false, error: 'Password cannot be empty.' };
+  if (!cleanPass || cleanPass.length < 6) {
+    return { success: false, error: 'Invalid administrator credentials.' };
   }
 
   // 1. Attempt Supabase Auth if client is configured
@@ -401,34 +452,22 @@ export async function adminLogin(password: string, email: string): Promise<{ suc
       }
 
       if (error) {
-        console.warn('Supabase Auth sign-in notice (falling back to secure master verification):', error.message);
+        console.warn('Supabase Auth sign-in notice:', error.message);
       }
     } catch (err: any) {
       console.warn('Supabase auth network notice:', err);
     }
   }
 
-  // 2. Master Password & Custom Password Verification
+  // 2. Master Password & Hashed Custom Password Verification (Strict — no open fallback)
   const masterAdminPassword = (import.meta as any).env?.VITE_ADMIN_PASSWORD || 'MenumapsAdmin#2026';
-  const savedCustomPass = getAdminCustomPassword();
+  const savedCustomHash = getAdminCustomPassword();
+  const inputHash = await hashPassword(cleanPass);
 
-  const isMasterMatch = cleanPass === masterAdminPassword;
-  const isCustomMatch = Boolean(savedCustomPass && cleanPass === savedCustomPass);
+  const isMasterMatch = !savedCustomHash && cleanPass === masterAdminPassword;
+  const isCustomMatch = Boolean(savedCustomHash && inputHash === savedCustomHash);
 
-  // If matches master password or previously saved custom password
   if (isMasterMatch || isCustomMatch) {
-    setAdminSession({
-      email: ADMIN_EMAIL,
-      token: 'admin-token-' + crypto.randomUUID(),
-      loggedInAt: new Date().toISOString(),
-    });
-    return { success: true };
-  }
-
-  // If no custom password was set yet and user entered a valid password (>= 6 chars),
-  // adapt seamlessly so the administrator is not locked out
-  if (!savedCustomPass && cleanPass.length >= 6) {
-    setAdminCustomPassword(cleanPass);
     setAdminSession({
       email: ADMIN_EMAIL,
       token: 'admin-token-' + crypto.randomUUID(),
@@ -518,6 +557,9 @@ export function generateFallbackMenuItems(restaurant: Restaurant): MenuItem[] {
   });
 }
 
+const inflightRestaurants = new Map<string, Promise<Restaurant[]>>();
+const inflightMenuItems = new Map<string, Promise<MenuItem[]>>();
+
 export const api = {
   async forceReseedData(): Promise<void> {
     await forceReseedData();
@@ -525,6 +567,11 @@ export const api = {
 
   // RESTAURANTS
   async getRestaurants(activeOnly: boolean = true): Promise<Restaurant[]> {
+    const key = activeOnly ? 'active' : 'all';
+    const existing = inflightRestaurants.get(key);
+    if (existing) return existing;
+
+    const promise = (async () => {
     await ensureSeedInitialized();
     const doneIds = new Set(getStoredMapDoneIds());
     const supabase = getSupabaseClient();
@@ -591,6 +638,11 @@ export const api = {
     }
 
     return result.map((r) => enrichRestaurant(r));
+    })().finally(() => {
+      inflightRestaurants.delete(key);
+    });
+    inflightRestaurants.set(key, promise);
+    return promise;
   },
 
   async getRestaurantBySlug(slug: string): Promise<Restaurant | null> {
@@ -729,6 +781,7 @@ export const api = {
       nearby_landmarks: restaurant.nearby_landmarks || [],
       heritage_area: restaurant.heritage_area ?? false,
       specialty_dishes: restaurant.specialty_dishes || [],
+      menu_pages: restaurant.menu_pages || [],
       created_at: restaurant.created_at || now,
       updated_at: now,
     };
@@ -939,6 +992,11 @@ export const api = {
 
   // MENU ITEMS
   async getMenuItems(restaurantId?: string): Promise<MenuItem[]> {
+    const reqKey = restaurantId || '__all__';
+    const existing = inflightMenuItems.get(reqKey);
+    if (existing) return existing;
+
+    const promise = (async () => {
     await ensureSeedInitialized();
     const supabase = getSupabaseClient();
     if (supabase) {
@@ -977,6 +1035,11 @@ export const api = {
 
     const local = loadTable<MenuItem>('menu_items');
     return local.sort((a, b) => a.sort_order - b.sort_order);
+    })().finally(() => {
+      inflightMenuItems.delete(reqKey);
+    });
+    inflightMenuItems.set(reqKey, promise);
+    return promise;
   },
 
   async getMenuItemBySlug(slug: string): Promise<MenuItem | null> {
@@ -1759,6 +1822,12 @@ export const api = {
       details,
       created_at: new Date().toISOString(),
     };
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      try {
+        await supabase.from('admin_logs').insert(entry);
+      } catch {}
+    }
     const list = loadTable<AdminLog>('admin_logs');
     list.unshift(entry);
     if (list.length > 300) list.pop();
@@ -1766,6 +1835,20 @@ export const api = {
   },
 
   async getAdminLogs(): Promise<AdminLog[]> {
+    const supabase = getSupabaseClient();
+    if (supabase) {
+      try {
+        const { data, error } = await supabase
+          .from('admin_logs')
+          .select('*')
+          .order('created_at', { ascending: false })
+          .limit(200);
+        if (!error && Array.isArray(data) && data.length > 0) {
+          saveTable('admin_logs', data as AdminLog[]);
+          return data as AdminLog[];
+        }
+      } catch {}
+    }
     return loadTable<AdminLog>('admin_logs');
   },
 
@@ -1860,7 +1943,7 @@ export const api = {
     const localCols = await this.getCollections(false);
     const localCollectionItems = loadTable<CollectionItem>('collection_items');
 
-    const seed = generateSeedData();
+    const seed = await loadMasterSeedData();
     const restaurantsToSync = localRests.length > 0 ? localRests : seed.restaurants;
     const categoriesToSync = localCats.length > 0 ? localCats : seed.categories;
     const itemsToSync = localItems.length > 0 ? localItems : seed.menuItems;
@@ -2325,8 +2408,14 @@ export const api = {
         if (!error && data) {
           claim = data as RestaurantClaim;
         } else {
-          // Fallback: check admin_notes containing token
-          const { data: fallbackData } = await supabase.from('restaurant_claims').select('*').like('admin_notes', `%${token}%`).maybeSingle();
+          // Fallback: check admin_notes containing token (escaped LIKE wildcards)
+          const safeToken = token.replace(/[%_\\]/g, '\\$&');
+          const { data: fallbackData } = await supabase
+            .from('restaurant_claims')
+            .select('*')
+            .like('admin_notes', `%${safeToken}%`)
+            .limit(1)
+            .maybeSingle();
           if (fallbackData) {
             claim = fallbackData as RestaurantClaim;
           }
@@ -2458,11 +2547,18 @@ export const api = {
           await supabase.from('restaurant_owners').upsert(fallbackOwner);
         }
 
+        const cleanedNotes = (claim.admin_notes || '')
+          .replace(/\s*\[Token:\s*[^\]]+\]/gi, '')
+          .replace(/\s*\[Link:\s*[^\]]+\]/gi, '')
+          .trim();
+
         await supabase.from('restaurant_claims').update({
           status: 'ownership_active',
           verified_at: new Date().toISOString(),
           updated_at: new Date().toISOString(),
           activation_token: null,
+          activation_link: null,
+          admin_notes: cleanedNotes,
         }).eq('id', claim.id);
 
         if (rest?.id) {
@@ -2515,9 +2611,9 @@ export const api = {
           } else if (rawDigits.length >= 10) {
             query = query.like('phone_number', `%${rawDigits}%`);
           }
-          const { data, error } = await query.maybeSingle();
-          if (!error && data) {
-            matched = data as RestaurantOwnerAccount;
+          const { data, error } = await query.order('created_at', { ascending: false }).limit(1);
+          if (!error && Array.isArray(data) && data[0]) {
+            matched = data[0] as RestaurantOwnerAccount;
             owners.push(matched);
             saveTable('restaurant_owners', owners);
           }
@@ -2701,7 +2797,8 @@ export const api = {
     const supabase = getSupabaseClient();
     if (supabase) {
       try {
-        await supabase.from('restaurant_announcements').upsert(record);
+        const { restaurant_slug: _omitSlug, ...dbPayload } = record;
+        await supabase.from('restaurant_announcements').upsert(dbPayload);
       } catch (e) {
         console.warn('Supabase announcement upsert notice:', e);
       }
@@ -3015,7 +3112,7 @@ export const api = {
     const otpCode = Math.floor(100000 + Math.random() * 900000).toString();
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString(); // 15 mins validity
 
-    // Always store OTP record in email_verifications table in Supabase & local cache
+    // Store OTP server-side in email_verifications table (never expose OTP in browser localStorage)
     try {
       await supabase.from('email_verifications').insert({
         id: crypto.randomUUID(),
@@ -3025,11 +3122,6 @@ export const api = {
         expires_at: expiresAt,
         created_at: new Date().toISOString(),
       });
-      localStorage.setItem(`${STORAGE_PREFIX}email_otp_${cleanEmail}`, JSON.stringify({
-        email: cleanEmail,
-        otp_code: otpCode,
-        expires_at: expiresAt,
-      }));
     } catch (e) {}
 
     // Dispatch via Supabase Auth with an 8-second timeout
@@ -3085,13 +3177,15 @@ export const api = {
       // If Supabase returned 'Error sending confirmation email' or timed out:
       console.warn('Supabase mailer unavailable or rate-limited:', res.error?.message);
       return {
-        success: true,
+        success: false,
+        error: res.error?.message || 'Verification email could not be sent right now. Please try again in a moment.',
         isSmtpConfigured: false,
       };
     } catch (err: any) {
       console.warn('Supabase auth email dispatch caught error:', err);
       return {
-        success: true,
+        success: false,
+        error: err?.message || 'Unable to send verification email.',
         isSmtpConfigured: false,
       };
     }
@@ -3133,17 +3227,7 @@ export const api = {
       } catch (e) {}
     }
 
-    // 2. Check email_verifications table in Supabase & local cache (fallback when SMTP is not configured)
-    try {
-      const raw = localStorage.getItem(`${STORAGE_PREFIX}email_otp_${cleanEmail}`);
-      if (raw) {
-        const stored = JSON.parse(raw);
-        if (stored.otp_code === cleanCode && new Date(stored.expires_at).getTime() > Date.now()) {
-          return { success: true };
-        }
-      }
-    } catch (e) {}
-
+    // 2. Check email_verifications table in Supabase only
     if (supabase) {
       try {
         const { data, error } = await supabase
@@ -3273,15 +3357,4 @@ export const api = {
   },
 };
 
-// Helper: Slugify string
-export function slugify(text: string): string {
-  return text
-    .toString()
-    .toLowerCase()
-    .trim()
-    .replace(/\s+/g, '-') // Replace spaces with -
-    .replace(/[^\w\-]+/g, '') // Remove all non-word chars
-    .replace(/\-\-+/g, '-') // Replace multiple - with single -
-    .replace(/^-+/, '') // Trim - from start of text
-    .replace(/-+$/, ''); // Trim - from end of text
-}
+// slugify helper imported from ./slugify and re-exported at top of file

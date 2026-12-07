@@ -237,9 +237,9 @@ export const ClaimRestaurantModal: React.FC<ClaimRestaurantModalProps> = ({
                 </div>
               )}
 
-              {/* STATUS 2: APPROVED BY ADMIN -> DIRECT LINK ACTIVATION */}
+              {/* STATUS 2: APPROVED BY ADMIN -> PRIVATE EMAIL LINK ACTIVATION */}
               {existingClaim.status === 'approved' && (
-                <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-4">
+                <div className="p-6 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-3">
                   <div className="flex items-start gap-3">
                     <CheckCircle2 className="w-6 h-6 text-emerald-600 shrink-0 mt-0.5" />
                     <div>
@@ -247,25 +247,23 @@ export const ClaimRestaurantModal: React.FC<ClaimRestaurantModalProps> = ({
                         ✓ Claim Approved by Administrator!
                       </h4>
                       <p className="text-xs text-emerald-800/90 mt-1 leading-relaxed">
-                        Your ownership credentials for <strong>{restaurant.name}</strong> have been verified! An activation link has been sent to <strong>{existingClaim.owner_email}</strong>.
+                        Ownership credentials for <strong>{restaurant.name}</strong> have been verified. For security, the private activation link is delivered only to the registered owner email (
+                        <strong>
+                          {existingClaim.owner_email
+                            ? existingClaim.owner_email.replace(/(^.).*?(@.*$)/, '$1***$2')
+                            : 'owner inbox'}
+                        </strong>
+                        ).
+                      </p>
+                      <p className="text-[11px] text-emerald-900/80 mt-2">
+                        Didn&apos;t receive the link? Contact{' '}
+                        <a href="mailto:contact@menumaps.in" className="font-bold underline">
+                          contact@menumaps.in
+                        </a>{' '}
+                        to have it re-dispatched.
                       </p>
                     </div>
                   </div>
-
-                  {existingClaim.activation_token && (
-                    <div className="pt-2">
-                      <button
-                        onClick={() => {
-                          onClose();
-                          navigate(`/claim-verify?token=${existingClaim.activation_token}`);
-                        }}
-                        className="w-full py-3.5 px-4 rounded-full bg-[#0F766E] hover:bg-[#0D9488] text-white font-extrabold text-xs flex items-center justify-center gap-2 shadow-md transition-all active:scale-95 cursor-pointer"
-                      >
-                        <ShieldCheck className="w-4 h-4 text-emerald-200" />
-                        <span>Activate Ownership & Set Password Now &rarr;</span>
-                      </button>
-                    </div>
-                  )}
                 </div>
               )}
 

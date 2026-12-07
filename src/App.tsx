@@ -20,7 +20,6 @@ const RestaurantsList = lazyWithRetry(() => import('./pages/RestaurantsList'), '
 const RestaurantDetail = lazyWithRetry(() => import('./pages/RestaurantDetail'), 'RestaurantDetail', 'RestaurantDetail');
 const FoodDetail = lazyWithRetry(() => import('./pages/FoodDetail'), 'FoodDetail', 'FoodDetail');
 const DishRadar = lazyWithRetry(() => import('./pages/DishRadar'), 'DishRadar', 'DishRadar');
-const Bookmarks = lazyWithRetry(() => import('./pages/Bookmarks'), 'Bookmarks', 'Bookmarks');
 const StaticPage = lazyWithRetry(() => import('./pages/StaticPages'), 'StaticPage', 'StaticPage');
 const AdminPanel = lazyWithRetry(() => import('./pages/AdminPanel'), 'AdminPanel', 'AdminPanel');
 const OwnerLogin = lazyWithRetry(() => import('./pages/OwnerLogin'), 'OwnerLogin', 'OwnerLogin');
@@ -124,18 +123,18 @@ function AppContent() {
     if (normPath.startsWith('/restaurant/')) {
       const slug = normPath.slice('/restaurant/'.length).split('/')[0].trim();
       if (slug) {
-        return <RestaurantDetail slug={slug} navigate={navigate} />;
+        return <RestaurantDetail key={slug} slug={slug} navigate={navigate} />;
       }
     }
 
     // 6. Food Detail: /food/[itemSlug] or /dish/[itemSlug]
     if (normPath.startsWith('/food/')) {
       const slug = normPath.slice('/food/'.length).split('/')[0].trim();
-      return <FoodDetail slug={slug} navigate={navigate} />;
+      return <FoodDetail key={slug} slug={slug} navigate={navigate} />;
     }
     if (normPath.startsWith('/dish/')) {
       const slug = normPath.slice('/dish/'.length).split('/')[0].trim();
-      return <FoodDetail slug={slug} navigate={navigate} />;
+      return <FoodDetail key={slug} slug={slug} navigate={navigate} />;
     }
 
     // 6.1. Dish Intelligence & Craving Radar Hub
@@ -150,7 +149,7 @@ function AppContent() {
       return <DishRadar navigate={navigate} />;
     }
 
-    // 7. Legacy Iconic Area URL Redirect to /restaurants
+    // 7. Legacy Iconic Area URL Fallback (render explore cleanly without render-time navigate side-effect)
     if (
       normPath === '/iconic-area' ||
       normPath === '/iconic-areas' ||
@@ -159,8 +158,7 @@ function AppContent() {
       normPath.startsWith('/iconic-areas/') ||
       normPath.startsWith('/collection/')
     ) {
-      navigate('/restaurants');
-      return null;
+      return <RestaurantsList navigate={navigate} initialMode="explore" />;
     }
 
     // 9. Interactive Map & Prompt Chat Discovery
@@ -225,7 +223,7 @@ function AppContent() {
     ]);
 
     if (directSlug && !RESERVED_ROUTES.has(directSlug)) {
-      return <RestaurantDetail slug={directSlug} navigate={navigate} />;
+      return <RestaurantDetail key={directSlug} slug={directSlug} navigate={navigate} />;
     }
 
     // Fallback: 404

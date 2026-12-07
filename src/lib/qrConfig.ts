@@ -1,7 +1,9 @@
 /**
  * Restaurant QR & In-Cafe Table Configuration
  * Persists cafe Wi-Fi, table buzzer routing, active perks, and table ranges
+ * Syncs with Supabase (`site_settings` keyed by `qr_config_<restaurantId>`) + localStorage cache
  */
+import { getSupabaseClient } from './supabase';
 
 export interface RestaurantQrConfig {
   wifiSsid: string;
@@ -37,9 +39,10 @@ export function getRestaurantQrConfig(
         wifiPassword: parsed.wifiPassword || '',
         showWifiOnStandee: parsed.showWifiOnStandee !== false,
         buzzerPhone: parsed.buzzerPhone || defaultPhone || '',
-        enabledPerks: Array.isArray(parsed.enabledPerks) && parsed.enabledPerks.length > 0 
-          ? parsed.enabledPerks 
-          : DEFAULT_PERK_IDS,
+        enabledPerks:
+          Array.isArray(parsed.enabledPerks) && parsed.enabledPerks.length > 0
+            ? parsed.enabledPerks
+            : DEFAULT_PERK_IDS,
         customPerkNote: parsed.customPerkNote || 'Valid on direct WhatsApp counter orders',
         tableCount: parsed.tableCount || 20,
       };
@@ -59,6 +62,35 @@ export function getRestaurantQrConfig(
   };
 }
 
+export async function hydrateRestaurantQrConfig(
+  restaurantId: string,
+  defaultPhone?: string
+): Promise<RestaurantQrConfig> {
+  const local = getRestaurantQrConfig(restaurantId, defaultPhone);
+  const supabase = getSupabaseClient();
+  if (!supabase || !restaurantId) return local;
+
+  try {
+    const { data, error } = await supabase
+      .from('site_settings')
+      .select('settings')
+      .eq('id', `qr_config_${restaurantId}`)
+      .maybeSingle();
+
+    if (!error && data?.settings) {
+      const merged: RestaurantQrConfig = {
+        ...local,
+        ...(data.settings as Partial<RestaurantQrConfig>),
+      };
+      try {
+        localStorage.setItem(`${STORAGE_PREFIX}${restaurantId}`, JSON.stringify(merged));
+      } catch {}
+      return merged;
+    }
+  } catch {}
+  return local;
+}
+
 export function saveRestaurantQrConfig(
   restaurantId: string,
   config: Partial<RestaurantQrConfig>
@@ -71,7 +103,6 @@ export function saveRestaurantQrConfig(
 
   try {
     localStorage.setItem(`${STORAGE_PREFIX}${restaurantId}`, JSON.stringify(updated));
-    // Dispatch custom event for real-time reactivity
     window.dispatchEvent(
       new CustomEvent('menumaps_qr_config_updated', {
         detail: { restaurantId, config: updated },
@@ -79,6 +110,18 @@ export function saveRestaurantQrConfig(
     );
   } catch (err) {
     console.error('Failed to save QR config:', err);
+  }
+
+  const supabase = getSupabaseClient();
+  if (supabase && restaurantId) {
+    supabase
+      .from('site_settings')
+      .upsert({
+        id: `qr_config_${restaurantId}`,
+        settings: updated,
+        updated_at: new Date().toISOString(),
+      })
+      .then(() => {}, () => {});
   }
 
   return updated;

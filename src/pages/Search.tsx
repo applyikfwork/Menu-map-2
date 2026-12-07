@@ -24,6 +24,7 @@ import { FoodItemCard } from '../components/FoodItemCard';
 import { RestaurantCardSkeleton } from '../components/Skeleton';
 import { QuickFilterPills } from '../components/discovery/QuickFilterPills';
 import { getBookmarks, BookmarkStore } from '../lib/bookmarks';
+import { updatePageSeo } from '../lib/seo';
 
 interface SearchProps {
   navigate: (path: string) => void;
@@ -69,6 +70,8 @@ export const Search: React.FC<SearchProps> = ({
 
   const [query, setQuery] = useState(initialQuery);
   const [tabMode, setTabMode] = useState<TabMode>(initialTab || urlTab || 'all');
+  const [visibleRestLimit, setVisibleRestLimit] = useState(24);
+  const [visibleDishLimit, setVisibleDishLimit] = useState(24);
   const [savedSubTab, setSavedSubTab] = useState<'all' | 'places' | 'dishes'>('all');
   const [viewMode, setViewMode] = useState<'grid' | 'list'>(() =>
     typeof window !== 'undefined' && window.innerWidth < 640 ? 'list' : 'grid'
@@ -132,6 +135,31 @@ export const Search: React.FC<SearchProps> = ({
   const [sortBy, setSortBy] = useState<SortOption>('relevance');
 
   useEffect(() => {
+    setQuery(initialQuery);
+  }, [initialQuery]);
+
+  useEffect(() => {
+    setSelectedCuisines(initialCuisine ? [initialCuisine] : []);
+  }, [initialCuisine]);
+
+  useEffect(() => {
+    const urlT = new URLSearchParams(window.location.search).get('tab') as TabMode | null;
+    if (initialTab) setTabMode(initialTab);
+    else if (urlT) setTabMode(urlT);
+  }, [initialTab]);
+
+  useEffect(() => {
+    setVisibleRestLimit(24);
+    setVisibleDishLimit(24);
+  }, [query, tabMode, selectedCuisines.length, selectedPriceRanges.length, minRating, onlyOpenNow]);
+
+  useEffect(() => {
+    updatePageSeo({
+      title: query ? `Search "${query}" | Menu Maps Delhi NCR` : 'Search Cafes, Dishes & Real Menus | Menu Maps',
+      description: 'Search across 770+ verified Delhi NCR cafes and 6,795+ counter menu dishes with 0% delivery app markup.',
+      canonicalUrl: 'https://menumaps.in/search',
+      ogType: 'website',
+    });
     loadData();
   }, []);
 
@@ -157,7 +185,7 @@ export const Search: React.FC<SearchProps> = ({
     return menuItems.filter((i) => bookmarks.dishes.includes(i.id));
   }, [menuItems, bookmarks]);
 
-  const savedCount = savedRestaurants.length + savedItems.length;
+  const savedCount = savedRestaurants.length + savedItems.length + bookmarks.collections.length;
 
   // Derive unique lists for filter options
   const allCuisines = useMemo(() => {
@@ -828,7 +856,7 @@ export const Search: React.FC<SearchProps> = ({
                           : 'grid grid-cols-1 md:grid-cols-2 gap-3 sm:gap-4'
                       }
                     >
-                      {sortedRestaurants.map((restaurant) => (
+                      {sortedRestaurants.slice(0, visibleRestLimit).map((restaurant) => (
                         <RestaurantCard
                           key={restaurant.id}
                           restaurant={restaurant}
@@ -867,6 +895,18 @@ export const Search: React.FC<SearchProps> = ({
                       )}
                     </div>
                   ) : null}
+
+                  {sortedRestaurants.length > visibleRestLimit && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleRestLimit((n) => n + 24)}
+                        className="px-6 py-2.5 rounded-full bg-white hover:bg-stone-100 border border-[#E7E2DA] text-xs font-extrabold text-[#1C1917] shadow-2xs transition-colors cursor-pointer"
+                      >
+                        Show More Cafes ({sortedRestaurants.length - visibleRestLimit} remaining)
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 
@@ -888,7 +928,7 @@ export const Search: React.FC<SearchProps> = ({
                           : 'grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-6'
                       }
                     >
-                      {filteredItems.map((dish) => {
+                      {filteredItems.slice(0, visibleDishLimit).map((dish) => {
                         const rest = restaurants.find((r) => r.id === dish.restaurant_id);
                         return (
                           <FoodItemCard
@@ -913,6 +953,18 @@ export const Search: React.FC<SearchProps> = ({
                       </p>
                     </div>
                   ) : null}
+
+                  {filteredItems.length > visibleDishLimit && (
+                    <div className="pt-2 text-center">
+                      <button
+                        type="button"
+                        onClick={() => setVisibleDishLimit((n) => n + 24)}
+                        className="px-6 py-2.5 rounded-full bg-white hover:bg-stone-100 border border-[#E7E2DA] text-xs font-extrabold text-[#1C1917] shadow-2xs transition-colors cursor-pointer"
+                      >
+                        Show More Dishes ({filteredItems.length - visibleDishLimit} remaining)
+                      </button>
+                    </div>
+                  )}
                 </div>
               )}
 

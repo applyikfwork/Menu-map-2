@@ -34,8 +34,13 @@ export const TableReservationModal: React.FC<TableReservationModalProps> = ({
     e.preventDefault();
     if (!guestName.trim() || !guestPhone.trim() || !hasDirectContact) return;
 
-    // Target phone/WhatsApp number
-    const formattedTarget = rawPhone.startsWith('91') ? rawPhone : (rawPhone.length === 10 ? `91${rawPhone}` : rawPhone);
+    // Target phone/WhatsApp number (handle 10-digit numbers starting with 91 properly)
+    const formattedTarget =
+      rawPhone.length === 10
+        ? `91${rawPhone}`
+        : rawPhone.startsWith('91')
+          ? rawPhone
+          : rawPhone;
 
     const messageLines = [
       `👋 *Hello ${restaurant.name}!*`,
@@ -100,7 +105,7 @@ export const TableReservationModal: React.FC<TableReservationModalProps> = ({
               {restaurant.name} has not configured direct WhatsApp table reservations yet. You can visit them in person or check their Google Maps listing for live timings.
             </p>
             <div className="pt-2 flex flex-col sm:flex-row items-center justify-center gap-3">
-              {restaurant.google_maps_url && (
+              {restaurant.google_maps_url && /^https?:\/\//i.test(restaurant.google_maps_url) && (
                 <a
                   href={restaurant.google_maps_url}
                   target="_blank"

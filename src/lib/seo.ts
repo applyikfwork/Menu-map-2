@@ -63,9 +63,12 @@ export function updatePageSeo(config: SeoConfig) {
   // 2. Meta Description
   setMetaTag('meta[name="description"]', 'name', 'description', config.description);
 
-  // 3. Keywords
+  // 3. Keywords (reset or apply)
+  const kwSelector = document.querySelector('meta[name="keywords"]');
   if (config.keywords && config.keywords.length > 0) {
     setMetaTag('meta[name="keywords"]', 'name', 'keywords', config.keywords.join(', '));
+  } else if (kwSelector) {
+    kwSelector.remove();
   }
 
   // 4. Googlebot & Search Engine Indexing Directives
@@ -87,18 +90,14 @@ export function updatePageSeo(config: SeoConfig) {
   setMetaTag('meta[property="og:type"]', 'property', 'og:type', config.ogType || 'website');
   setMetaTag('meta[property="og:site_name"]', 'property', 'og:site_name', APP_NAME);
 
-  if (config.ogImage) {
-    setMetaTag('meta[property="og:image"]', 'property', 'og:image', config.ogImage);
-  }
+  const resolvedOgImage = config.ogImage || 'https://menumaps.in/logo.jpg';
+  setMetaTag('meta[property="og:image"]', 'property', 'og:image', resolvedOgImage);
 
   // 7. Twitter / X Cards
   setMetaTag('meta[name="twitter:card"]', 'name', 'twitter:card', 'summary_large_image');
   setMetaTag('meta[name="twitter:title"]', 'name', 'twitter:title', config.title);
   setMetaTag('meta[name="twitter:description"]', 'name', 'twitter:description', config.description);
-
-  if (config.ogImage) {
-    setMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', config.ogImage);
-  }
+  setMetaTag('meta[name="twitter:image"]', 'name', 'twitter:image', resolvedOgImage);
 
   // 8. Schema.org JSON-LD Structured Data
   setJsonLd(config.jsonLd);
@@ -120,13 +119,20 @@ export function buildRestaurantSchema(
   const types = isCafe ? ['Restaurant', 'CafeOrCoffeeShop'] : ['Restaurant'];
 
   const sameAs: string[] = [];
-  if (restaurant.website) sameAs.push(restaurant.website);
-  if (restaurant.instagram_handle) {
-    const handle = restaurant.instagram_handle.replace(/^@/, '');
-    sameAs.push(`https://www.instagram.com/${handle}`);
+  const siteUrl = restaurant.website_url || restaurant.website;
+  const igHandle = restaurant.social_instagram || restaurant.instagram_handle;
+  const gPlaceId = restaurant.google_maps_place_id || restaurant.google_place_id;
+  const costForTwo = restaurant.average_cost_for_two || restaurant.avg_cost_for_two;
+
+  if (siteUrl) sameAs.push(siteUrl);
+  if (igHandle) {
+    const handle = igHandle.startsWith('http')
+      ? igHandle
+      : `https://www.instagram.com/${igHandle.replace(/^@/, '')}`;
+    sameAs.push(handle);
   }
-  if (restaurant.google_place_id) {
-    sameAs.push(`https://www.google.com/maps/place/?q=place_id:${restaurant.google_place_id}`);
+  if (gPlaceId) {
+    sameAs.push(`https://www.google.com/maps/place/?q=place_id:${gPlaceId}`);
   }
 
   const primaryImage = restaurant.cover_image_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4';
@@ -145,7 +151,7 @@ export function buildRestaurantSchema(
       ? { telephone: restaurant.phone || restaurant.whatsapp_number }
       : {}),
     'servesCuisine': restaurant.cuisine_types || ['Multi-cuisine', 'Cafe', 'Fast Food'],
-    'priceRange': restaurant.avg_cost_for_two ? `₹${restaurant.avg_cost_for_two} for two` : '₹₹',
+    'priceRange': costForTwo ? `₹${costForTwo} for two` : '₹₹',
     'currenciesAccepted': 'INR',
     'paymentAccepted': 'Cash, Credit Card, UPI, Digital Wallets',
     'address': {
@@ -162,14 +168,20 @@ export function buildRestaurantSchema(
       'longitude': restaurant.longitude || 77.2090,
     },
     ...(sameAs.length > 0 ? { 'sameAs': sameAs } : {}),
-    'openingHoursSpecification': Object.entries(restaurant.opening_hours || {}).map(
-      ([day, hours]: [string, any]) => ({
-        '@type': 'OpeningHoursSpecification',
-        'dayOfWeek': day,
-        'opens': hours.is_closed ? '00:00' : hours.open || '11:00',
-        'closes': hours.is_closed ? '00:00' : hours.close || '23:00',
-      })
-    ),
+    ...(restaurant.opening_hours &&
+    typeof restaurant.opening_hours === 'object' &&
+    !Array.isArray(restaurant.opening_hours)
+      ? {
+          'openingHoursSpecification': Object.entries(restaurant.opening_hours).map(
+            ([day, hours]: [string, any]) => ({
+              '@type': 'OpeningHoursSpecification',
+              'dayOfWeek': day,
+              'opens': hours?.is_closed ? '00:00' : hours?.open || '11:00',
+              'closes': hours?.is_closed ? '00:00' : hours?.close || '23:00',
+            })
+          ),
+        }
+      : {}),
   };
 
   // Add AggregateRating if available
@@ -263,8 +275,8 @@ export function buildRestaurantSchema(
         'name': `What is the average cost for two people at ${restaurantName}?`,
         'acceptedAnswer': {
           '@type': 'Answer',
-          'text': restaurant.avg_cost_for_two
-            ? `The average cost for two people dining at ${restaurantName} is approximately ₹${restaurant.avg_cost_for_two}. Prices are verified directly from physical cafe menus.`
+          'text': costForTwo
+            ? `The average cost for two people dining at ${restaurantName} is approximately ₹${costForTwo}. Prices are verified directly from physical cafe menus.`
             : `Dining at ${restaurantName} typically ranges between ₹800 to ₹1,500 for two people depending on selected dishes.`,
         },
       },

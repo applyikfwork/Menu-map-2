@@ -18,6 +18,7 @@ import {
   CheckCircle2,
   RefreshCw
 } from 'lucide-react';
+import QRCode from 'qrcode';
 import { Restaurant } from '../types/database';
 import { getRestaurantQrConfig, saveRestaurantQrConfig } from '../lib/qrConfig';
 import { POSTER_TEMPLATES, getPosterTemplate, PosterTemplate } from '../lib/posterTemplates';
@@ -67,10 +68,20 @@ export const RestaurantQrModal: React.FC<RestaurantQrModalProps> = ({
   const tableParam = selectedTable === 'master' ? '' : `table=${selectedTable}&`;
   const restaurantUrl = `${window.location.origin}/${restaurant.slug}?${tableParam}mode=dine_in`;
 
-  // Fallback QR Image URL for Standee
-  const qrImageUrl = `https://api.qrserver.com/v1/create-qr-code/?size=400x400&margin=10&data=${encodeURIComponent(
-    restaurantUrl
-  )}`;
+  // Local Data-URL QR Code generation (zero external tracking/leak)
+  const [qrImageUrl, setQrImageUrl] = useState<string>('');
+
+  useEffect(() => {
+    let active = true;
+    QRCode.toDataURL(restaurantUrl, { width: 400, margin: 2 })
+      .then((url) => {
+        if (active) setQrImageUrl(url);
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, [restaurantUrl]);
 
   // Re-render poster canvas whenever template, table, or name changes
   useEffect(() => {
@@ -107,28 +118,24 @@ export const RestaurantQrModal: React.FC<RestaurantQrModalProps> = ({
 
   if (!isOpen) return null;
 
-  // Print Handler
+  // Print Handler (safe DOM nodes, no document.write HTML injection)
   const handlePrint = () => {
     if (activeTab === 'poster' && posterPreviewUrl) {
       const printWindow = window.open('', '_blank');
       if (printWindow) {
-        printWindow.document.write(`
-          <!DOCTYPE html>
-          <html>
-            <head>
-              <title>${restaurant.name} - Menu Maps Poster</title>
-              <style>
-                @page { size: auto; margin: 0; }
-                body { margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; }
-                img { max-width: 100vw; max-height: 100vh; object-fit: contain; }
-              </style>
-            </head>
-            <body>
-              <img src="${posterPreviewUrl}" onload="window.print();window.close();" />
-            </body>
-          </html>
-        `);
-        printWindow.document.close();
+        const doc = printWindow.document;
+        doc.title = `${restaurant.name} - Menu Maps Poster`;
+        const style = doc.createElement('style');
+        style.textContent =
+          '@page { size: auto; margin: 0; } body { margin: 0; padding: 0; display: flex; align-items: center; justify-content: center; min-height: 100vh; background: #fff; } img { max-width: 100vw; max-height: 100vh; object-fit: contain; }';
+        doc.head.appendChild(style);
+        const img = doc.createElement('img');
+        img.src = posterPreviewUrl;
+        img.onload = () => {
+          printWindow.print();
+          printWindow.close();
+        };
+        doc.body.appendChild(img);
       } else {
         window.print();
       }

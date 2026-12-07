@@ -1,5 +1,5 @@
 import React from 'react';
-import { ShieldCheck, Lock, Sparkles, ArrowRight } from 'lucide-react';
+import { ShieldCheck, Sparkles, ArrowRight } from 'lucide-react';
 import { MenuMapLogo } from './Logo';
 
 interface FooterProps {
@@ -105,6 +105,13 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                   Best Cafes Near Me (GPS)
                 </a>
                 <a
+                  href="/map"
+                  onClick={(e) => { e.preventDefault(); navigate('/map'); }}
+                  className="nl text-left font-bold text-[#FF8A6B] hover:text-[#FF5A36]"
+                >
+                  Interactive Cafe Map
+                </a>
+                <a
                   href="/search"
                   onClick={(e) => { e.preventDefault(); navigate('/search'); }}
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
@@ -112,8 +119,8 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                   Search & Explore
                 </a>
                 <a
-                  href="/search?tab=saved"
-                  onClick={(e) => { e.preventDefault(); navigate('/search?tab=saved'); }}
+                  href="/bookmarks"
+                  onClick={(e) => { e.preventDefault(); navigate('/bookmarks'); }}
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
                 >
                   Saved Bookmarks
@@ -155,14 +162,6 @@ export const Footer: React.FC<FooterProps> = ({ navigate }) => {
                   className="nl text-left transition-colors hover:text-[#FF8A6B]"
                 >
                   Free QR standee
-                </a>
-                <a
-                  href="/admin-secure-panel2010"
-                  onClick={(e) => { e.preventDefault(); navigate('/admin-secure-panel2010'); }}
-                  className="nl text-left transition-colors hover:text-[#FF8A6B] flex items-center gap-1 text-xs text-stone-500"
-                >
-                  <Lock className="w-3 h-3" />
-                  <span>Admin portal</span>
                 </a>
               </div>
             </div>

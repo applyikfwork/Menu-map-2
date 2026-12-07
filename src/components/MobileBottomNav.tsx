@@ -7,12 +7,16 @@ interface MobileBottomNavProps {
 }
 
 export const MobileBottomNav: React.FC<MobileBottomNavProps> = ({ currentPath, navigate }) => {
-  const isHome = currentPath === '/' || currentPath === '';
+  const normPath = (currentPath.split('?')[0].replace(/\/+$/, '') || '/').toLowerCase();
+  const isHome = normPath === '/';
+  const isMap = normPath === '/map' || normPath === '/ask-map';
+  const isDishes = normPath === '/dishes' || normPath === '/dish-radar' || normPath === '/cravings' || normPath.startsWith('/dishes/') || normPath.startsWith('/food/') || normPath.startsWith('/dish/');
+  const isOtherNonRest =
+    isHome || isMap || isDishes || normPath === '/search' || normPath.startsWith('/guides') || normPath.startsWith('/food-guides') ||
+    normPath === '/about' || normPath === '/contact' || normPath === '/terms' || normPath === '/privacy' || normPath === '/list-cafe' ||
+    normPath === '/bookmarks' || normPath.startsWith('/owner') || normPath === '/claim-verify' || normPath === '/admin-secure-panel2010';
   const isRestaurants =
-    (currentPath === '/restaurants' || currentPath.startsWith('/restaurant/')) ||
-    currentPath === '/nearby';
-  const isMap = currentPath === '/map' || currentPath === '/ask-map';
-  const isDishes = currentPath === '/dishes' || currentPath === '/dish-radar' || currentPath === '/cravings' || currentPath.startsWith('/food/') || currentPath.startsWith('/dish/');
+    normPath === '/restaurants' || normPath.startsWith('/restaurant/') || normPath === '/nearby' || !isOtherNonRest;
 
   const navItems = [
     {

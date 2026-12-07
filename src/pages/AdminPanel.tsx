@@ -57,6 +57,7 @@ import {
   Terminal
 } from 'lucide-react';
 import { SystemIntelVault } from '../components/admin/SystemIntelVault';
+import { updatePageSeo } from '../lib/seo';
 import { 
   Restaurant, 
   MenuCategory, 
@@ -205,6 +206,11 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
   const [syncingCloud, setSyncingCloud] = useState(false);
 
   useEffect(() => {
+    updatePageSeo({
+      title: 'Admin Console | Menu Maps',
+      description: 'Menu Maps internal operations and catalog management panel.',
+      noIndex: true,
+    });
     checkAdminGuard();
 
     const handleClaimBroadcast = async () => {
@@ -474,10 +480,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
 
   const handleDeleteRestaurant = async (id: string, name: string) => {
     if (window.confirm(`Permanently delete restaurant "${name}" and all its menu categories, items, and reviews?`)) {
-      await api.deleteRestaurant(id);
-      await api.logAdminAction('Deleted restaurant', { name, id });
-      showToast(`Deleted ${name}.`, 'info');
-      loadAllAdminData();
+      try {
+        await api.deleteRestaurant(id);
+        await api.logAdminAction('Deleted restaurant', { name, id });
+        showToast(`Deleted ${name}.`, 'info');
+        loadAllAdminData();
+      } catch (err) {
+        showToast('Failed to delete restaurant.', 'error');
+      }
     }
   };
 
@@ -503,12 +513,18 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
 
   const handleDeleteCategory = async (id: string, name: string) => {
     if (window.confirm(`Delete category "${name}" and its associated dishes?`)) {
-      await api.deleteCategory(id);
-      showToast(`Deleted category ${name}.`, 'info');
-      const cats = await api.getCategories(selectedRestId);
-      setCategories(cats);
-      const items = await api.getMenuItems(selectedRestId);
-      setMenuItems(items);
+      try {
+        await api.deleteCategory(id);
+        showToast(`Deleted category ${name}.`, 'info');
+        const [cats, allItems] = await Promise.all([
+          api.getCategories(selectedRestId),
+          api.getMenuItems(),
+        ]);
+        setCategories(cats);
+        setMenuItems(allItems);
+      } catch (err) {
+        showToast('Failed to delete category.', 'error');
+      }
     }
   };
 
@@ -1627,9 +1643,9 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                 <div className="space-y-3 text-xs">
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-stone-50">
                     <span className="font-medium text-slate-600">PostgreSQL / Supabase Adapter</span>
-                    <span className="font-bold text-emerald-600 flex items-center gap-1">
+                    <span className={`font-bold flex items-center gap-1 ${getSupabaseClient() ? 'text-emerald-600' : 'text-amber-600'}`}>
                       <Check className="w-3.5 h-3.5" />
-                      Active & Syncing
+                      {getSupabaseClient() ? 'Connected (Click Test to Verify)' : 'Local Storage Mode'}
                     </span>
                   </div>
                   <div className="flex justify-between items-center p-3 rounded-2xl bg-stone-50">
@@ -1737,7 +1753,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                             <div className="flex items-center justify-end gap-2">
                               <button
                                 onClick={() => {
-                                  setSelectedRestId(rest.id);
+                                  handleSelectRestaurant(rest.id);
                                   setActiveSection('menu');
                                 }}
                                 className="p-1.5 hover:bg-stone-100 rounded-lg text-teal-600 font-bold"
@@ -2553,6 +2569,19 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                   />
                 </div>
               </div>
+
+              <div className="flex justify-end">
+                <button
+                  type="button"
+                  onClick={() => {
+                    saveSupabaseConfig({ url: supabaseUrl.trim(), anonKey: supabaseAnonKey.trim() });
+                    showToast('Supabase credentials updated!', 'success');
+                  }}
+                  className="btn bg-slate-900 hover:bg-black text-white text-xs font-bold px-5 py-2.5 rounded-xl"
+                >
+                  Save Supabase Keys
+                </button>
+              </div>
             </div>
 
             {/* Administrator Account & Password Management */}
@@ -2593,14 +2622,14 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                 <div className="flex flex-wrap gap-2">
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={async () => {
                       if (!newAdminPasswordInput.trim() || newAdminPasswordInput.trim().length < 6) {
                         showToast('Password must be at least 6 characters long.', 'error');
                         return;
                       }
-                      setAdminCustomPassword(newAdminPasswordInput.trim());
+                      await setAdminCustomPassword(newAdminPasswordInput.trim());
                       setNewAdminPasswordInput('');
-                      showToast('Custom administrator password updated successfully!', 'success');
+                      showToast('Custom administrator password updated securely!', 'success');
                     }}
                     className="btn bg-[#0F766E] hover:bg-[#115E59] text-white text-xs font-bold px-5 py-2.5 rounded-xl shadow-xs"
                   >
@@ -2610,6 +2639,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                     <button
                       type="button"
                       onClick={() => {
+                        localStorage.removeItem('menumap_admin_custom_password_hash');
                         localStorage.removeItem('menumap_admin_custom_password');
                         setNewAdminPasswordInput('');
                         showToast('Reset to default administrator password', 'info');

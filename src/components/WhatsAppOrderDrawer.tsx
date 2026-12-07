@@ -89,7 +89,7 @@ export const WhatsAppOrderDrawer: React.FC<WhatsAppOrderDrawerProps> = ({
   }, [menuItems, cart]);
 
   const handleCopySplit = () => {
-    navigator.clipboard.writeText(`₹${perPersonAmount}`);
+    navigator.clipboard?.writeText(`₹${perPersonAmount}`).catch(() => {});
     setCopiedSplit(true);
     showToast(`Copied ₹${perPersonAmount}/person to clipboard!`, 'success');
     setTimeout(() => setCopiedSplit(false), 2000);
@@ -119,7 +119,11 @@ export const WhatsAppOrderDrawer: React.FC<WhatsAppOrderDrawerProps> = ({
     message += `📋 *COUNTER ORDER SUMMARY:*\n`;
     cart.forEach((ci, idx) => {
       const itemSubtotal = ci.item.price * ci.quantity;
-      const vegIcon = ci.item.dietary_tags?.includes('Veg') ? '🟢' : '🔴';
+      const vegTags = ci.item.dietary_tags || [];
+      const isVegItem = vegTags.some((t) =>
+        ['Veg', 'Pure Veg', 'Vegan', 'Vegetarian', 'Jain'].includes(t)
+      );
+      const vegIcon = isVegItem ? '🟢' : '🔴';
       message += `${idx + 1}. ${vegIcon} *${ci.item.name}* x ${ci.quantity}\n`;
       message += `   ₹${ci.item.price} each = ₹${itemSubtotal}\n`;
     });
@@ -153,12 +157,18 @@ export const WhatsAppOrderDrawer: React.FC<WhatsAppOrderDrawerProps> = ({
 
     message += `\n_Ordered at authentic counter rates with 0% app markup via Menu Map_`;
 
+    if (!sanitizedNumber || sanitizedNumber.length < 7) {
+      showToast('This cafe has not added a direct WhatsApp or phone number yet.', 'error');
+      return;
+    }
+    const targetWaPhone =
+      sanitizedNumber.length === 10
+        ? `91${sanitizedNumber}`
+        : sanitizedNumber;
     const encoded = encodeURIComponent(message);
-    const whatsappUrl = sanitizedNumber
-      ? `https://wa.me/${sanitizedNumber.startsWith('91') ? sanitizedNumber : '91' + sanitizedNumber}?text=${encoded}`
-      : `https://wa.me/?text=${encoded}`;
+    const whatsappUrl = `https://wa.me/${targetWaPhone}?text=${encoded}`;
 
-    window.open(whatsappUrl, '_blank');
+    window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
 
   if (!isOpen) return null;

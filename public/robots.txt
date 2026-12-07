@@ -5,13 +5,11 @@ User-agent: *
 Allow: /
 Allow: /restaurant/
 Allow: /restaurants
+Allow: /dishes
 Allow: /food/
 Allow: /guides/
 Allow: /guides
-Allow: /collections
-Allow: /collection/
-Allow: /iconic-area/
-Allow: /iconic-areas/
+Allow: /map
 Allow: /nearby
 Allow: /search
 Allow: /about

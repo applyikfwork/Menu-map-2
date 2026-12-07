@@ -10,7 +10,7 @@ import {
   calculateCounterSavings
 } from '../lib/engine/discoveryEngine';
 import { Restaurant, MenuItem, MenuCategory, Collection } from '../types/database';
-import { api, getMasterSeedData } from '../lib/supabase';
+import { api, getMasterSeedData, loadMasterSeedData } from '../lib/supabase';
 import { getCachedUserCoordinates, GeoCoordinates } from '../lib/location';
 
 interface RecentViewItem {
@@ -99,17 +99,25 @@ export const DiscoveryProvider: React.FC<{ children: React.ReactNode }> = ({ chi
     });
   }, []);
 
-  // Hydrate engine from Supabase and local storage
+  // Hydrate engine with full 770-venue dataset asynchronously after frame 1, then overlay Supabase cloud changes
   const refreshEngine = useCallback(async () => {
     try {
+      const fullSeed = await loadMasterSeedData();
+      discoveryEngine.hydrate(fullSeed.restaurants, fullSeed.menuItems, fullSeed.categories, fullSeed.collections);
+      setIsReady(true);
+
       const [restaurants, menuItems, collections] = await Promise.all([
         api.getRestaurants(false).catch(() => []),
         api.getMenuItems().catch(() => []),
         api.getCollections(false).catch(() => []),
       ]);
 
-      // Categories are dynamically stored or extracted
-      discoveryEngine.hydrate(restaurants, menuItems, [], collections);
+      discoveryEngine.hydrate(
+        restaurants.length > 0 ? restaurants : fullSeed.restaurants,
+        menuItems.length > 0 ? menuItems : fullSeed.menuItems,
+        fullSeed.categories,
+        collections.length > 0 ? collections : fullSeed.collections
+      );
       setIsReady(true);
     } catch (err) {
       console.warn('Discovery Engine hydration partial warning:', err);

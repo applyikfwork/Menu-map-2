@@ -23,11 +23,18 @@ export const GuideDishCard: React.FC<GuideDishCardProps> = ({ dish, rank, naviga
 
   const handleWhatsAppOrder = (e: React.MouseEvent) => {
     e.stopPropagation();
-    const phone = dish.restaurant_phone || '919876543210';
+    const digits = (dish.restaurant_phone || '').replace(/\D/g, '');
+    if (digits.length < 7) {
+      if (dish.restaurant_slug) {
+        navigate(`/restaurant/${dish.restaurant_slug}`);
+      }
+      return;
+    }
+    const targetWa = digits.length === 10 ? `91${digits}` : digits;
     const text = encodeURIComponent(
       `Hello! I found your *${dish.name}* (₹${dish.price}) on Menu Maps. I would like to place an order at your verified counter rate.`
     );
-    window.open(`https://wa.me/${phone.replace(/[^0-9]/g, '')}?text=${text}`, '_blank');
+    window.open(`https://wa.me/${targetWa}?text=${text}`, '_blank', 'noopener,noreferrer');
   };
 
   return (

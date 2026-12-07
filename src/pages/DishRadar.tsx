@@ -167,9 +167,6 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
   // Selected Dish for Availability Drawer
   const [selectedCluster, setSelectedCluster] = useState<CanonicalDishCluster | null>(null);
 
-  // Expanded fallback flag (when hyper-local area has few direct spots)
-  const [isExpandedFallback, setIsExpandedFallback] = useState(false);
-
   // Close search suggestions on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
@@ -233,15 +230,14 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
     return null;
   }, [currentLocation]);
 
-  // 1. Get restaurants matching the active universal location with fail-safe fallback
-  const areaRestaurants = useMemo(() => {
+  // 1. Get restaurants matching the active universal location with fail-safe fallback (pure memo, zero setState side-effects)
+  const { areaRestaurants, isExpandedFallback } = useMemo(() => {
     let all = engine.getAllRestaurants();
     if (!all || all.length === 0) {
       all = getMasterSeedData().restaurants;
     }
     if (currentLocation.isAllDelhi || !cleanLocalityKey) {
-      setIsExpandedFallback(false);
-      return all;
+      return { areaRestaurants: all, isExpandedFallback: false };
     }
 
     // 1. Direct locality name match
@@ -271,8 +267,9 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
     }
 
     // 3. Guaranteed rich fallback if still under 6 restaurants: pull top rated restaurants from broader Delhi NCR
+    let expanded = false;
     if (filtered.length < 6) {
-      setIsExpandedFallback(true);
+      expanded = true;
       const topRated = [...all]
         .filter((r) => r.rating && r.rating >= 4.2)
         .slice(0, 24);
@@ -283,11 +280,9 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
           existingIds.add(tr.id);
         }
       }
-    } else {
-      setIsExpandedFallback(false);
     }
 
-    return filtered;
+    return { areaRestaurants: filtered, isExpandedFallback: expanded };
   }, [engine, isReady, currentLocation, cleanLocalityKey, userCoords]);
 
   // 2. Build Canonical Dish Clusters for this active location (Grouped across ALL cafes)

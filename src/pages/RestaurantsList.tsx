@@ -75,7 +75,12 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
 
   // Search & Filter state
   const isNearbyMode = initialMode === 'near_me' || (typeof window !== 'undefined' && window.location.pathname === '/nearby');
-  const [searchQuery, setSearchQuery] = useState('');
+  const [searchQuery, setSearchQuery] = useState(() => {
+    if (typeof window !== 'undefined') {
+      return new URLSearchParams(window.location.search).get('search') || '';
+    }
+    return '';
+  });
   const [searchDropdownOpen, setSearchDropdownOpen] = useState(false);
   const [selectedCuisine, setSelectedCuisine] = useState<string>('all');
   const [selectedPrice, setSelectedPrice] = useState<'all' | '₹' | '₹₹' | '₹₹₹'>('all');
@@ -121,7 +126,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
         : 'Browse authentic verified cafes and restaurants across Delhi NCR on Menu Maps. View real counter menus, dish prices, and find the best cafes near you.',
       keywords: isNearby
         ? ['best cafes near me', 'restaurants near me with prices', 'cafes near me', 'food near me', 'top rated cafes delhi']
-        : ['menu maps resturant', 'menu maps restaurants', 'cafes in delhi ncr', 'delhi restaurant menu prices', 'verified cafes'],
+        : ['menu maps restaurants', 'cafes in delhi ncr', 'delhi restaurant menu prices', 'verified cafes'],
       canonicalUrl: isNearby ? 'https://menumaps.in/nearby' : 'https://menumaps.in/restaurants',
       ogType: 'website',
     });
@@ -168,7 +173,10 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
     setSelectedAmenity('all');
     setMinRating(0);
     setOnlyOpenNow(false);
-    setSortBy('rating');
+    setSortBy(isNearbyMode || currentLocation.isLiveGps ? 'distance' : 'rating');
+    if (!currentLocation.isAllDelhi) {
+      selectAllDelhi();
+    }
   };
 
   // Distance calculation
@@ -408,7 +416,7 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
       if (sortBy === 'cost_high') return (b.average_cost_for_two || 350) - (a.average_cost_for_two || 350);
       return 0;
     });
-  }, [restaurantsWithDistance, searchTokens, restaurantItemsMap, selectedCuisine, selectedPrice, selectedDiet, selectedMeal, selectedAmenity, sortBy, currentLocation]);
+  }, [restaurantsWithDistance, searchTokens, restaurantItemsMap, selectedCuisine, selectedPrice, selectedDiet, selectedMeal, selectedAmenity, minRating, onlyOpenNow, sortBy, currentLocation]);
 
   const displayedRestaurants = filteredRestaurants;
 
