@@ -60,12 +60,26 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
       attributionControl: true,
     });
 
-    // Clean warm CartoDB Voyager street tiles (Zero API key required)
-    L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-      attribution: '&copy; OpenStreetMap &copy; CARTO',
-      subdomains: 'abcd',
-      maxZoom: 19,
-    }).addTo(map);
+    // Key-free Esri World Street Map with automatic OpenStreetMap fallback (zero API keys)
+    const primaryTiles = L.tileLayer(
+      'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
+      {
+        attribution: '&copy; Esri &copy; OpenStreetMap',
+        maxNativeZoom: 18,
+        maxZoom: 19,
+      }
+    ).addTo(map);
+
+    let fallbackLoaded = false;
+    primaryTiles.on('tileerror', () => {
+      if (fallbackLoaded || !mapRef.current) return;
+      fallbackLoaded = true;
+      map.removeLayer(primaryTiles);
+      L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+        attribution: '&copy; OpenStreetMap contributors',
+        maxZoom: 19,
+      }).addTo(map);
+    });
 
     L.control.zoom({ position: 'topright' }).addTo(map);
 
