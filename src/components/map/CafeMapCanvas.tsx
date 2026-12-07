@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useRef, useCallback } from 'react';
 import L from 'leaflet';
 import 'leaflet/dist/leaflet.css';
 import { GeoCoordinates } from '../../lib/location';
@@ -11,6 +11,7 @@ interface CafeMapCanvasProps {
   pins: MapChatRestaurantMatch[];
   selectedRestaurantId: string | null;
   onSelectRestaurant: (match: MapChatRestaurantMatch) => void;
+  onUserPanChange?: (center: GeoCoordinates) => void;
   fitNonce: number;
   flyToNonce: number;
   hasCravingQuery: boolean;
@@ -37,6 +38,7 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
   pins,
   selectedRestaurantId,
   onSelectRestaurant,
+  onUserPanChange,
   fitNonce,
   flyToNonce,
   hasCravingQuery,
@@ -45,9 +47,179 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
   const mapRef = useRef<L.Map | null>(null);
   const pinsLayerRef = useRef<L.LayerGroup | null>(null);
   const anchorLayerRef = useRef<L.LayerGroup | null>(null);
-  const markersByIdRef = useRef<Map<string, L.Marker>>(new Map());
   const onSelectRef = useRef(onSelectRestaurant);
+  const onPanRef = useRef(onUserPanChange);
+  const pinsRef = useRef(pins);
+  const selectedIdRef = useRef(selectedRestaurantId);
+  const hasCravingRef = useRef(hasCravingQuery);
+  const programmaticMoveRef = useRef(false);
+
   onSelectRef.current = onSelectRestaurant;
+  onPanRef.current = onUserPanChange;
+  pinsRef.current = pins;
+  selectedIdRef.current = selectedRestaurantId;
+  hasCravingRef.current = hasCravingQuery;
+
+  // Render zoom-aware, non-overlapping pins
+  const renderSmartPins = useCallback(() => {
+    const map = mapRef.current;
+    const layer = pinsLayerRef.current;
+    if (!map || !layer) return;
+
+    layer.clearLayers();
+    const currentPins = pinsRef.current;
+    const activeId = selectedIdRef.current;
+    const showDishPrice = hasCravingRef.current;
+    const zoom = map.getZoom();
+    const maxPillLabels = zoom >= 15 ? 20 : zoom >= 14 ? 12 : 7;
+
+    // Track screen-space pill rectangles [x1, y1, x2, y2] so full pills never stack awkwardly
+    const occupiedBoxes: [number, number, number, number][] = [];
+    const overlapsExisting = (cx: number, cy: number, w: number, h: number) => {
+      const x1 = cx - w / 2 - 4;
+      const x2 = cx + w / 2 + 4;
+      const y1 = cy - h - 4;
+      const y2 = cy + 4;
+      for (const [ox1, oy1, ox2, oy2] of occupiedBoxes) {
+        if (x1 < ox2 && x2 > ox1 && y1 < oy2 && y2 > oy1) return true;
+      }
+      return false;
+    };
+
+    // Place selected pin first so it always claims pill space
+    const orderedPins = [...currentPins].sort((a, b) => {
+      if (a.restaurant.id === activeId) return -1;
+      if (b.restaurant.id === activeId) return 1;
+      return 0;
+    });
+
+    let pillCount = 0;
+
+    orderedPins.forEach((match, idx) => {
+      const r = match.restaurant;
+      if (typeof r.latitude !== 'number' || typeof r.longitude !== 'number') return;
+
+      const isSelected = r.id === activeId;
+      const rating = (r.rating_avg || r.rating || 4.4).toFixed(1);
+      const isPureVeg = (r.dietary_options || []).some((d) =>
+        d.toLowerCase().includes('pure veg')
+      );
+      const pt = map.latLngToContainerPoint([r.latitude, r.longitude]);
+
+      const chipSecondary =
+        showDishPrice && match.matchedDishes[0]
+          ? `₹${match.matchedDishes[0].price}`
+          : truncateLabel(r.name, 13);
+
+      const estimatedWidth = Math.min(148, 56 + chipSecondary.length * 6.8);
+      const estimatedHeight = 30;
+
+      const canRenderPill =
+        isSelected ||
+        (pillCount < maxPillLabels &&
+          !overlapsExisting(pt.x, pt.y, estimatedWidth, estimatedHeight));
+
+      if (canRenderPill) {
+        pillCount++;
+        occupiedBoxes.push([
+          pt.x - estimatedWidth / 2,
+          pt.y - estimatedHeight,
+          pt.x + estimatedWidth / 2,
+          pt.y,
+        ]);
+
+        const isTopHighlighted = pillCount <= 3;
+        const bg = isSelected
+          ? '#EA580C'
+          : isTopHighlighted
+            ? '#1C1917'
+            : '#FFFDF9';
+        const fg = isSelected || isTopHighlighted ? '#FFFFFF' : '#1C1917';
+        const border = isSelected
+          ? '#FFFFFF'
+          : isTopHighlighted
+            ? '#EA580C'
+            : 'rgba(28,25,23,0.18)';
+
+        const pinHtml = `
+          <div style="
+            position:relative;
+            display:inline-flex;
+            align-items:center;
+            gap:5px;
+            padding:5px 9px;
+            border-radius:9999px;
+            background:${bg};
+            color:${fg};
+            border:1.5px solid ${border};
+            box-shadow:${
+              isSelected
+                ? '0 10px 26px rgba(234,88,12,0.48)'
+                : '0 4px 14px rgba(28,25,23,0.18)'
+            };
+            font-family:'Plus Jakarta Sans',system-ui,sans-serif;
+            font-size:11px;
+            font-weight:800;
+            white-space:nowrap;
+            transform:translate(-50%,-100%) ${isSelected ? 'scale(1.12)' : 'scale(1)'};
+            cursor:pointer;
+          ">
+            ${
+              isPureVeg
+                ? '<span style="width:7px;height:7px;border-radius:9999px;background:#16A34A;flex-shrink:0;"></span>'
+                : ''
+            }
+            <span style="color:${isSelected ? '#FEF3C7' : '#EA580C'};">★ ${rating}</span>
+            <span style="opacity:0.4;">·</span>
+            <span>${escapeHtml(chipSecondary)}</span>
+          </div>
+        `;
+
+        const marker = L.marker([r.latitude, r.longitude], {
+          icon: L.divIcon({
+            className: 'mm-cafe-pin',
+            html: pinHtml,
+            iconSize: [0, 0],
+            iconAnchor: [0, 0],
+          }),
+          zIndexOffset: isSelected ? 1000 : 400 - idx,
+        });
+
+        marker.on('click', () => onSelectRef.current(match));
+        marker.addTo(layer);
+      } else {
+        // Compact anti-clutter dot marker with crisp hover tooltip
+        const dotColor = isPureVeg ? '#0F766E' : '#EA580C';
+        const dotHtml = `
+          <div style="
+            width:14px;
+            height:14px;
+            border-radius:9999px;
+            background:${dotColor};
+            border:2px solid #FFFFFF;
+            box-shadow:0 2px 6px rgba(28,25,23,0.32);
+            transform:translate(-50%,-50%);
+            cursor:pointer;
+          "></div>
+        `;
+        const marker = L.marker([r.latitude, r.longitude], {
+          icon: L.divIcon({
+            className: 'mm-cafe-dot',
+            html: dotHtml,
+            iconSize: [14, 14],
+            iconAnchor: [0, 0],
+          }),
+          zIndexOffset: 50,
+        });
+        marker.bindTooltip(
+          `${escapeHtml(r.name)} · ★ ${rating} · ₹${r.average_cost_for_two || 400}`,
+          { direction: 'top', offset: [0, -8] }
+        );
+        marker.on('click', () => onSelectRef.current(match));
+        marker.addTo(layer);
+      }
+    });
+  }, []);
 
   // Initialize Leaflet Map once
   useEffect(() => {
@@ -60,7 +232,7 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
       attributionControl: true,
     });
 
-    // Key-free Esri World Street Map with automatic OpenStreetMap fallback (zero API keys)
+    // Key-free Esri World Street Map with automatic OpenStreetMap fallback
     const primaryTiles = L.tileLayer(
       'https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}',
       {
@@ -87,9 +259,20 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
     pinsLayerRef.current = L.layerGroup().addTo(map);
     mapRef.current = map;
 
-    // Ensure proper tile sizing on responsive container shifts
+    map.on('zoomend', () => {
+      renderSmartPins();
+    });
+
+    map.on('dragend', () => {
+      const c = map.getCenter();
+      if (!programmaticMoveRef.current && onPanRef.current) {
+        onPanRef.current({ latitude: c.lat, longitude: c.lng });
+      }
+    });
+
     const resizeObs = new ResizeObserver(() => {
       map.invalidateSize({ animate: false });
+      renderSmartPins();
     });
     resizeObs.observe(containerRef.current);
 
@@ -99,9 +282,8 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
       mapRef.current = null;
       pinsLayerRef.current = null;
       anchorLayerRef.current = null;
-      markersByIdRef.current.clear();
     };
-  }, []);
+  }, [renderSmartPins]);
 
   // Render Anchor Marker & Search Radius Circle
   useEffect(() => {
@@ -145,100 +327,19 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
     anchorMarker.addTo(layer);
   }, [anchorCoords.latitude, anchorCoords.longitude, anchorLabel, radiusKm]);
 
-  // Render Restaurant Pill Pins
+  // Re-render pins when pins or selection changes
   useEffect(() => {
-    const layer = pinsLayerRef.current;
-    if (!layer) return;
-    layer.clearLayers();
-    markersByIdRef.current.clear();
+    renderSmartPins();
+  }, [pins, selectedRestaurantId, hasCravingQuery, renderSmartPins]);
 
-    pins.forEach((match, idx) => {
-      const r = match.restaurant;
-      if (typeof r.latitude !== 'number' || typeof r.longitude !== 'number') return;
-
-      const isSelected = r.id === selectedRestaurantId;
-      const isTopThree = idx < 3;
-      const rating = (r.rating_avg || r.rating || 4.4).toFixed(1);
-      const isPureVeg = (r.dietary_options || []).some((d) =>
-        d.toLowerCase().includes('pure veg')
-      );
-
-      const chipSecondary =
-        hasCravingQuery && match.matchedDishes[0]
-          ? `₹${match.matchedDishes[0].price}`
-          : truncateLabel(r.name, 13);
-
-      const bg = isSelected ? '#EA580C' : isTopThree ? '#1C1917' : '#FFFFFF';
-      const fg = isSelected || isTopThree ? '#FFFFFF' : '#1C1917';
-      const border = isSelected
-        ? '#FFFFFF'
-        : isTopThree
-          ? '#EA580C'
-          : 'rgba(28,25,23,0.18)';
-
-      const pinHtml = `
-        <div style="
-          position:relative;
-          display:inline-flex;
-          align-items:center;
-          gap:5px;
-          padding:5px 9px;
-          border-radius:9999px;
-          background:${bg};
-          color:${fg};
-          border:1.5px solid ${border};
-          box-shadow:${
-            isSelected
-              ? '0 8px 24px rgba(234,88,12,0.45)'
-              : '0 4px 12px rgba(28,25,23,0.16)'
-          };
-          font-family:'Plus Jakarta Sans',system-ui,sans-serif;
-          font-size:11px;
-          font-weight:800;
-          white-space:nowrap;
-          transform:translate(-50%,-100%) ${isSelected ? 'scale(1.12)' : 'scale(1)'};
-          transition:transform 0.2s ease, box-shadow 0.2s ease;
-          cursor:pointer;
-        ">
-          ${
-            isPureVeg
-              ? '<span style="width:7px;height:7px;border-radius:9999px;background:#16A34A;flex-shrink:0;"></span>'
-              : ''
-          }
-          <span style="color:${isSelected ? '#FEF3C7' : '#EA580C'};">★ ${rating}</span>
-          <span style="opacity:0.45;">·</span>
-          <span>${escapeHtml(chipSecondary)}</span>
-        </div>
-      `;
-
-      const icon = L.divIcon({
-        className: 'mm-cafe-pin',
-        html: pinHtml,
-        iconSize: [0, 0],
-        iconAnchor: [0, 0],
-      });
-
-      const marker = L.marker([r.latitude, r.longitude], {
-        icon,
-        zIndexOffset: isSelected ? 1000 : isTopThree ? 500 - idx : 100 - idx,
-      });
-
-      marker.on('click', () => {
-        onSelectRef.current(match);
-      });
-
-      marker.addTo(layer);
-      markersByIdRef.current.set(r.id, marker);
-    });
-  }, [pins, selectedRestaurantId, hasCravingQuery]);
-
-  // Fit bounds when a new search / prompt runs
+  // Fit bounds when a new prompt executes
   useEffect(() => {
     const map = mapRef.current;
     if (!map) return;
 
+    programmaticMoveRef.current = true;
     const validPins = pins
-      .slice(0, 18)
+      .slice(0, 14)
       .filter(
         (p) =>
           typeof p.restaurant.latitude === 'number' &&
@@ -249,22 +350,27 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
       map.flyTo([anchorCoords.latitude, anchorCoords.longitude], 13, {
         duration: 0.55,
       });
-      return;
+    } else {
+      const bounds = L.latLngBounds([
+        [anchorCoords.latitude, anchorCoords.longitude],
+        ...validPins.map(
+          (p) =>
+            [p.restaurant.latitude, p.restaurant.longitude] as [number, number]
+        ),
+      ]);
+
+      map.fitBounds(bounds, {
+        padding: [56, 56],
+        maxZoom: 15,
+        animate: true,
+      });
     }
 
-    const bounds = L.latLngBounds([
-      [anchorCoords.latitude, anchorCoords.longitude],
-      ...validPins.map(
-        (p) =>
-          [p.restaurant.latitude, p.restaurant.longitude] as [number, number]
-      ),
-    ]);
-
-    map.fitBounds(bounds, {
-      padding: [56, 56],
-      maxZoom: 15,
-      animate: true,
-    });
+    const timer = setTimeout(() => {
+      programmaticMoveRef.current = false;
+      renderSmartPins();
+    }, 600);
+    return () => clearTimeout(timer);
   }, [fitNonce]);
 
   // Fly cleanly to focused restaurant when triggered from chat cards
@@ -278,13 +384,19 @@ export const CafeMapCanvas: React.FC<CafeMapCanvasProps> = ({
       typeof target.restaurant.latitude === 'number' &&
       typeof target.restaurant.longitude === 'number'
     ) {
+      programmaticMoveRef.current = true;
       map.flyTo(
         [target.restaurant.latitude, target.restaurant.longitude],
         Math.max(map.getZoom(), 15),
-        { duration: 0.5 }
+        { duration: 0.45 }
       );
+      const timer = setTimeout(() => {
+        programmaticMoveRef.current = false;
+        renderSmartPins();
+      }, 500);
+      return () => clearTimeout(timer);
     }
-  }, [flyToNonce, selectedRestaurantId, pins]);
+  }, [flyToNonce, selectedRestaurantId, pins, renderSmartPins]);
 
   return (
     <div

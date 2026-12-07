@@ -1,3 +1,4 @@
+import Fuse from 'fuse.js';
 import { Restaurant, MenuItem, OpeningHours } from '../../types/database';
 import {
   calculateDistanceKm,
@@ -10,6 +11,7 @@ import {
   DELHI_GROUND_POCKETS,
   DELHI_METRO_STATIONS,
 } from '../location';
+import { calculateCounterSavings } from './discoveryEngine';
 
 export interface ActiveFilterChip {
   id: string;
@@ -22,13 +24,19 @@ export interface ActiveFilterChip {
     | 'open'
     | 'amenity'
     | 'craving'
-    | 'sort';
+    | 'sort'
+    | 'venue';
   label: string;
   value?: string;
 }
 
+export type PromptIntentMode = 'greeting' | 'venue_lookup' | 'discovery';
+
 export interface MapPromptIntent {
   rawQuery: string;
+  mode: PromptIntentMode;
+  targetRestaurantId?: string;
+  targetRestaurantName?: string;
   targetLocationName?: string;
   targetCoords?: GeoCoordinates;
   radiusKm?: number;
@@ -37,9 +45,11 @@ export interface MapPromptIntent {
   minRating?: number;
   diet?: 'veg' | 'vegan' | 'jain' | 'halal' | 'non_veg';
   onlyOpenNow?: boolean;
+  mealPreference?: 'breakfast' | 'lunch' | 'evening_snacks' | 'dinner' | 'late_night';
   amenities: string[];
   cravingTerms: string[];
   rawCravingPhrase?: string;
+  corrections: string[];
   sortMode: 'relevance' | 'distance' | 'rating' | 'budget';
 }
 
@@ -60,17 +70,27 @@ export interface MapChatResponse {
   anchorLabel: string;
   anchorCoords: GeoCoordinates;
   effectiveRadiusKm: number;
+  assistantTitle: string;
   assistantSummary: string;
+  personalizedTip?: string;
   highlights: { label: string; value: string }[];
   activeChips: ActiveFilterChip[];
   results: MapChatRestaurantMatch[];
   mapPins: MapChatRestaurantMatch[];
   totalMatchedCount: number;
   relaxedFallbackNote?: string;
+  didYouMeanNote?: string;
   followUpSuggestions: string[];
 }
 
-// Default central anchor (Connaught Place, New Delhi) when user hasn't picked a locality or GPS
+export interface PromptAutocompleteItem {
+  id: string;
+  kind: 'dish' | 'restaurant' | 'area' | 'prompt';
+  label: string;
+  sublabel: string;
+  promptValue: string;
+}
+
 export const DEFAULT_DELHI_ANCHOR: GeoCoordinates = {
   latitude: 28.6315,
   longitude: 77.2167,
@@ -137,7 +157,6 @@ export function evaluateRestaurantOpenStatus(
   if (closeMin >= openMin) {
     isOpen = currentMin >= openMin && currentMin <= closeMin;
   } else {
-    // Overnight closing (e.g. 11:00 AM - 2:00 AM)
     isOpen = currentMin >= openMin || currentMin <= closeMin;
   }
 
@@ -145,7 +164,7 @@ export function evaluateRestaurantOpenStatus(
 }
 
 // ---------------------------------------------------------------------------
-// 2. Localities, Aliases & Food Synonym Dictionaries (Zero API Keys)
+// 2. Localities, Culinary Synonyms, Filler Lists & Cached Fuse.js Indexes
 // ---------------------------------------------------------------------------
 interface AreaMatchCandidate {
   aliases: string[];
@@ -178,46 +197,242 @@ const SHORTHAND_AREA_CANDIDATES: AreaMatchCandidate[] = [
   { aliases: ['nehru place', 'epicuria'], name: 'Nehru Place', latitude: 28.5492, longitude: 77.2516 },
   { aliases: ['noida', 'sector 18 noida'], name: 'Noida Sector 18', latitude: 28.5708, longitude: 77.3261 },
   { aliases: ['gurgaon', 'gurugram', 'cyberhub', 'cyber hub'], name: 'CyberHub · Gurugram', latitude: 28.495, longitude: 77.0895 },
+  { aliases: ['nangloi'], name: 'Nangloi', latitude: 28.6819, longitude: 77.0644 },
+  { aliases: ['janakpuri'], name: 'Janakpuri', latitude: 28.6219, longitude: 77.0878 },
+  { aliases: ['tilak nagar'], name: 'Tilak Nagar', latitude: 28.6365, longitude: 77.0965 },
+  { aliases: ['paschim vihar'], name: 'Paschim Vihar', latitude: 28.6692, longitude: 77.0956 },
+  { aliases: ['punjabi bagh'], name: 'Punjabi Bagh', latitude: 28.6689, longitude: 77.1328 },
+  { aliases: ['laxmi nagar'], name: 'Laxmi Nagar', latitude: 28.6305, longitude: 77.2775 },
 ];
 
 const FOOD_SYNONYMS: Record<string, string[]> = {
   coffee: ['cold coffee', 'cappuccino', 'latte', 'espresso', 'americano', 'mocha', 'frappe', 'brew', 'cafe'],
   chai: ['tea', 'kulhad chai', 'masala chai', 'ice tea', 'matcha'],
+  tea: ['chai', 'kulhad chai', 'masala chai', 'ice tea'],
   momo: ['momos', 'dimsum', 'dumpling', 'kurkure momo', 'tandoori momo', 'steamed momo'],
   momos: ['momo', 'dimsum', 'dumpling', 'kurkure momo', 'tandoori momo', 'steamed momo'],
-  shake: ['shakes', 'thickshake', 'milkshake', 'oreo', 'kitkat', 'smoothie', 'beverage'],
+  shake: ['shakes', 'thickshake', 'milkshake', 'oreo', 'kitkat', 'smoothie'],
   shakes: ['shake', 'thickshake', 'milkshake', 'smoothie'],
   pizza: ['margherita', 'woodfired', 'pepperoni', 'farmhouse', 'cheese burst', 'italian'],
   pasta: ['alfredo', 'arrabbiata', 'penne', 'spaghetti', 'mac', 'lasagna', 'italian'],
   burger: ['burgers', 'cheeseburger', 'crispy chicken', 'aloo tikki', 'slider'],
+  burgers: ['burger', 'cheeseburger', 'slider'],
   chaap: ['malai chaap', 'afghani chaap', 'tandoori chaap', 'soya'],
   biryani: ['dum biryani', 'hyderabadi', 'murgh', 'pulao'],
   thali: ['combo', 'platter', 'north indian', 'dal makhani'],
   waffle: ['waffles', 'pancake', 'nutella', 'brownie', 'dessert'],
+  waffles: ['waffle', 'pancake', 'brownie', 'dessert'],
   dessert: ['waffle', 'cake', 'pastry', 'brownie', 'ice cream', 'tiramisu', 'cheesecake'],
-  sweets: ['dessert', 'cake', 'pastry', 'gulab jamun', 'waffle'],
+  desserts: ['dessert', 'waffle', 'cake', 'pastry', 'brownie', 'ice cream'],
+  sweet: ['dessert', 'cake', 'pastry', 'gulab jamun', 'rasgulla', 'waffle'],
+  sweets: ['dessert', 'cake', 'pastry', 'gulab jamun', 'rasgulla', 'waffle'],
   maggi: ['maggie', 'noodles', 'wai wai', 'ramen'],
+  noodles: ['chowmein', 'hakka', 'maggi', 'ramen', 'chinese'],
+  chinese: ['noodles', 'chowmein', 'manchurian', 'chilli paneer', 'momos', 'spring roll'],
+  indian: ['north indian', 'south indian', 'thali', 'paneer', 'dal makhani', 'butter chicken', 'naan'],
+  italian: ['pizza', 'pasta', 'lasagna', 'garlic bread'],
   sandwich: ['grilled sandwich', 'club sandwich', 'panini', 'toast', 'sub'],
   fries: ['peri peri', 'loaded fries', 'cheesy fries'],
-  breakfast: ['dosa', 'idli', 'paratha', 'chole bhature', 'poha', 'omelette', 'pancake', 'breakfast'],
-  lunch: ['thali', 'combo', 'biryani', 'naan', 'paneer', 'butter chicken', 'pasta', 'lunch'],
-  dinner: ['butter chicken', 'dal makhani', 'naan', 'tikka', 'sizzler', 'pizza', 'dinner'],
-  'late night': ['roll', 'burger', 'maggi', 'shake', 'fries', 'brownie'],
+  paneer: ['paneer tikka', 'kadai paneer', 'shahi paneer', 'chilli paneer'],
+  chicken: ['butter chicken', 'chicken tikka', 'tandoori chicken', 'fried chicken'],
+  paratha: ['aloo paratha', 'paranthe', 'gobhi paratha', 'paneer paratha'],
+  dosa: ['masala dosa', 'idli', 'uttapam', 'south indian'],
+  roll: ['kathi roll', 'frankie', 'wrap', 'spring roll'],
+  rolls: ['roll', 'kathi roll', 'wrap', 'spring roll'],
+  cake: ['pastry', 'truffle', 'cheesecake', 'brownie', 'bakery'],
+  bakery: ['cake', 'pastry', 'croissant', 'brownie', 'patisserie'],
+  chaat: ['golgappa', 'pani puri', 'tikki', 'papdi', 'bhalla', 'street food'],
   cafe: ['coffee', 'bistro', 'bakery', 'espresso', 'cappuccino', 'latte'],
 };
 
-const STOP_WORDS = new Set([
-  'i', 'me', 'my', 'we', 'you', 'a', 'an', 'the', 'is', 'are', 'in', 'on', 'at', 'to', 'for', 'of',
-  'with', 'and', 'or', 'near', 'nearby', 'around', 'closest', 'close', 'within', 'inside', 'under',
-  'below', 'less', 'than', 'max', 'rs', 'inr', 'rupees', 'km', 'kms', 'kilometer', 'kilometers',
-  'm', 'meter', 'meters', 'best', 'top', 'good', 'great', 'nice', 'find', 'show', 'give', 'tell',
-  'suggest', 'recommend', 'want', 'looking', 'search', 'restaurants', 'restaurant', 'cafes', 'cafe',
-  'spots', 'spot', 'places', 'place', 'food', 'eat', 'eating', 'anything', 'some', 'only', 'also',
-  'more', 'which', 'where', 'have', 'has', 'serving', 'serve', 'serves', 'rated', 'rating', 'above',
-  'over', 'star', 'stars', 'open', 'now', 'currently', 'today', 'abhi', 'khula', 'hai', 'koi',
-  'cheap', 'cheapest', 'budget', 'affordable', 'pocket', 'friendly', 'price', 'cost', 'two', 'per',
-  'person', 'please', 'pls', 'delhi', 'ncr', 'station', 'metro', 'area', 'market', 'lane',
+// Broad conversational + Hinglish + UI terms that should NEVER cause a 0-result rejection
+const CONVERSATIONAL_STOP_WORDS = new Set([
+  'i', 'me', 'my', 'we', 'us', 'our', 'you', 'your', 'a', 'an', 'the', 'is', 'am', 'are', 'was',
+  'in', 'on', 'at', 'to', 'for', 'of', 'with', 'without', 'by', 'from', 'and', 'or', 'but', 'so',
+  'near', 'nearby', 'around', 'closest', 'close', 'within', 'inside', 'under', 'below', 'less',
+  'than', 'above', 'over', 'max', 'min', 'upto', 'around', 'between', 'rs', 'inr', 'rupees', 'rupee',
+  'km', 'kms', 'kilometer', 'kilometers', 'm', 'meter', 'meters', 'best', 'top', 'good', 'great',
+  'nice', 'awesome', 'amazing', 'famous', 'popular', 'trending', 'verified', 'honest', 'counter',
+  'find', 'show', 'give', 'tell', 'suggest', 'recommend', 'need', 'want', 'looking', 'search',
+  'restaurants', 'restaurant', 'resturant', 'resturants', 'cafes', 'cafe', 'spots', 'spot', 'places',
+  'place', 'outlet', 'outlets', 'shop', 'shops', 'dhaba', 'canteen', 'food', 'eat', 'eating', 'drink',
+  'drinking', 'anything', 'something', 'everything', 'some', 'any', 'all', 'only', 'just', 'also',
+  'more', 'most', 'which', 'where', 'what', 'who', 'how', 'when', 'why', 'have', 'has', 'had',
+  'serving', 'serve', 'serves', 'get', 'rated', 'rating', 'star', 'stars', 'open', 'now', 'currently',
+  'today', 'right', 'cheap', 'cheapest', 'cheaper', 'budget', 'affordable', 'pocket', 'friendly',
+  'price', 'prices', 'cost', 'rate', 'rates', 'two', 'per', 'person', 'people', 'please', 'pls',
+  'plz', 'delhi', 'ncr', 'new', 'station', 'metro', 'area', 'market', 'lane', 'road', 'marg',
+  'sector', 'sec', 'block', 'phase', 'colony', 'nagar', 'vihar', 'puram', 'kunj', 'bagh', 'enclave',
+  'details', 'detail', 'info', 'information', 'menu', 'menus', 'address', 'location', 'map', 'timing',
+  'timings', 'hours', 'phone', 'number', 'contact', 'whatsapp', 'seating', 'hangout', 'chill',
+  'friends', 'friend', 'college', 'student', 'students', 'party', 'birthday', 'quiet', 'peaceful',
+  'hygienic', 'clean', 'special', 'must', 'try', 'option', 'options', 'available', 'make', 'filter',
+  // Common Hinglish / Hindi discovery words
+  'bhai', 'yaar', 'dost', 'koi', 'kuch', 'bhi', 'accha', 'achha', 'acha', 'badiya', 'badhiya',
+  'mast', 'batao', 'bata', 'dikhao', 'dikha', 'chahiye', 'chaiye', 'milega', 'milti', 'milta',
+  'kahan', 'kidhar', 'kaunsa', 'kaun', 'sasta', 'saste', 'abhi', 'khula', 'khuli', 'khule',
+  'hai', 'hain', 'ho', 'hoga', 'karo', 'de', 'do', 'lena', 'khana', 'peena', 'pine', 'ka', 'ki',
+  'ke', 'ko', 'se', 'me', 'mein', 'pe', 'par', 'tak', 'andar', 'wala', 'wali', 'wale', 'pas', 'paas',
+  'aas', 'sabse', 'zyada', 'kam', 'rs', 'rupaiye', 'rupay',
 ]);
+
+const MEAL_HINT_TERMS = new Set(['breakfast', 'lunch', 'dinner', 'evening', 'morning', 'night', 'midnight', 'snack', 'snacks']);
+const DIET_WORDS_TO_STRIP = /\b(pure\s+veg|100%\s+veg|non[\s-]+veg|vegetarian|veg|vegan|jain|halal)\b/gi;
+const AMENITY_WORDS_TO_STRIP = /\b(wi-?fi|laptop|study|work|coworking|plug|rooftop|terrace|sky|outdoor|garden|courtyard|open\s+air|patio|air\s+conditioned|ac|live\s+music|acoustic|music|gig|couple|date|romantic|aesthetic|cozy|family|kids|group|late\s+night|midnight)\b/gi;
+
+interface EngineIndexes {
+  key: string;
+  culinaryWords: Set<string>;
+  culinaryList: string[];
+  dishFuse: Fuse<string>;
+  popularDishPhrases: string[];
+  restaurantFuse: Fuse<Restaurant>;
+  areaItems: { name: string; search: string; latitude: number; longitude: number }[];
+  areaFuse: Fuse<{ name: string; search: string; latitude: number; longitude: number }>;
+  dishesByRest: Map<string, MenuItem[]>;
+}
+
+let cachedIndexes: EngineIndexes | null = null;
+
+function buildOrGetIndexes(
+  restaurants: Restaurant[],
+  menuItems: MenuItem[]
+): EngineIndexes {
+  const key = `${restaurants.length}:${menuItems.length}:${restaurants[0]?.id || ''}`;
+  if (cachedIndexes && cachedIndexes.key === key) {
+    return cachedIndexes;
+  }
+
+  const dishesByRest = new Map<string, MenuItem[]>();
+  const culinaryWords = new Set<string>(Object.keys(FOOD_SYNONYMS));
+  Object.values(FOOD_SYNONYMS).forEach((arr) =>
+    arr.forEach((phrase) =>
+      phrase.split(/\s+/).forEach((w) => {
+        if (w.length >= 3) culinaryWords.add(w);
+      })
+    )
+  );
+
+  const dishFreq = new Map<string, number>();
+
+  for (const item of menuItems) {
+    if (!item.is_available) continue;
+    const arr = dishesByRest.get(item.restaurant_id) || [];
+    arr.push(item);
+    dishesByRest.set(item.restaurant_id, arr);
+
+    const words = `${item.name} ${item.category_name || ''}`
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/);
+    for (const w of words) {
+      if (w.length >= 3 && !CONVERSATIONAL_STOP_WORDS.has(w)) {
+        culinaryWords.add(w);
+      }
+    }
+
+    const cleanName = item.name.trim();
+    if (cleanName.length >= 4 && cleanName.length <= 28) {
+      const k = cleanName.toLowerCase();
+      dishFreq.set(k, (dishFreq.get(k) || 0) + 1);
+    }
+  }
+
+  for (const r of restaurants) {
+    const tokens = [
+      ...(r.cuisine_types || []),
+      ...(r.known_for_dishes || []),
+      ...(r.specialty_dishes || []),
+    ]
+      .join(' ')
+      .toLowerCase()
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .split(/\s+/);
+    for (const w of tokens) {
+      if (w.length >= 3 && !CONVERSATIONAL_STOP_WORDS.has(w)) {
+        culinaryWords.add(w);
+      }
+    }
+  }
+
+  const culinaryList = Array.from(culinaryWords);
+  const dishFuse = new Fuse(culinaryList, {
+    includeScore: true,
+    threshold: 0.34,
+    minMatchCharLength: 3,
+  });
+
+  const popularDishPhrases = Array.from(dishFreq.entries())
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 120)
+    .map(([name]) => name);
+
+  const restaurantFuse = new Fuse(restaurants, {
+    keys: [
+      { name: 'name', weight: 0.7 },
+      { name: 'city_area', weight: 0.15 },
+      { name: 'landmark', weight: 0.15 },
+    ],
+    includeScore: true,
+    threshold: 0.3,
+    minMatchCharLength: 3,
+  });
+
+  const areaItems: { name: string; search: string; latitude: number; longitude: number }[] = [];
+  const seenAreaNames = new Set<string>();
+
+  for (const s of SHORTHAND_AREA_CANDIDATES) {
+    seenAreaNames.add(s.name.toLowerCase());
+    areaItems.push({
+      name: s.name,
+      search: [s.name, ...s.aliases].join(' '),
+      latitude: s.latitude,
+      longitude: s.longitude,
+    });
+  }
+  for (const loc of DELHI_LOCATIONS) {
+    if (!seenAreaNames.has(loc.shortName.toLowerCase())) {
+      seenAreaNames.add(loc.shortName.toLowerCase());
+      areaItems.push({
+        name: loc.shortName,
+        search: `${loc.shortName} ${loc.name} ${loc.metroStation}`,
+        latitude: loc.latitude,
+        longitude: loc.longitude,
+      });
+    }
+  }
+  for (const st of DELHI_METRO_STATIONS) {
+    const label = `${st.name} Metro`;
+    if (!seenAreaNames.has(label.toLowerCase())) {
+      areaItems.push({
+        name: label,
+        search: `${st.name} metro`,
+        latitude: st.latitude,
+        longitude: st.longitude,
+      });
+    }
+  }
+
+  const areaFuse = new Fuse(areaItems, {
+    keys: ['search', 'name'],
+    includeScore: true,
+    threshold: 0.28,
+    minMatchCharLength: 3,
+  });
+
+  cachedIndexes = {
+    key,
+    culinaryWords,
+    culinaryList,
+    dishFuse,
+    popularDishPhrases,
+    restaurantFuse,
+    areaItems,
+    areaFuse,
+    dishesByRest,
+  };
+  return cachedIndexes;
+}
 
 function escapeRegex(s: string): string {
   return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -229,9 +444,9 @@ function containsWholePhrase(text: string, phrase: string): boolean {
 }
 
 function findMentionedLocality(
-  queryLower: string
-): { name: string; coords: GeoCoordinates; matchedPhrase: string } | null {
-  // 1. Check high-signal Delhi NCR shorthands & major hubs
+  queryLower: string,
+  indexes?: EngineIndexes
+): { name: string; coords: GeoCoordinates; matchedPhrase: string; correctedFrom?: string } | null {
   for (const item of SHORTHAND_AREA_CANDIDATES) {
     for (const alias of item.aliases) {
       if (containsWholePhrase(queryLower, alias)) {
@@ -244,7 +459,6 @@ function findMentionedLocality(
     }
   }
 
-  // 2. Scan curated DELHI_LOCATIONS & DELHI_GROUND_POCKETS (longer names first)
   const sortedLocations = [...DELHI_LOCATIONS].sort(
     (a, b) => b.shortName.length - a.shortName.length
   );
@@ -268,7 +482,6 @@ function findMentionedLocality(
     }
   }
 
-  // 3. Scan DELHI_METRO_STATIONS
   for (const st of DELHI_METRO_STATIONS) {
     if (containsWholePhrase(queryLower, st.name.toLowerCase())) {
       return {
@@ -279,24 +492,65 @@ function findMentionedLocality(
     }
   }
 
+  // Fuzzy fallback for misspelled area names after "in / near / at <area>"
+  if (indexes) {
+    const locHintMatch = queryLower.match(/\b(?:in|near|at|around|to|ke paas|mein)\s+([a-z]{4,}(?:\s+[a-z]{3,})?)/i);
+    if (locHintMatch) {
+      const candidate = locHintMatch[1].trim();
+      const firstWord = candidate.split(/\s+/)[0];
+      if (!CONVERSATIONAL_STOP_WORDS.has(firstWord) && !indexes.culinaryWords.has(firstWord)) {
+        const areaHits = indexes.areaFuse.search(candidate);
+        if (areaHits[0] && (areaHits[0].score ?? 1) <= 0.26) {
+          const hit = areaHits[0].item;
+          return {
+            name: hit.name,
+            coords: { latitude: hit.latitude, longitude: hit.longitude },
+            matchedPhrase: candidate,
+            correctedFrom: candidate,
+          };
+        }
+      }
+    }
+  }
+
   return null;
 }
 
 // ---------------------------------------------------------------------------
-// 3. Natural Language Intent Parser (With Conversational Follow-up Support)
+// 3. Entity-First Natural Language Parser (Zero-API-Key Option 1)
 // ---------------------------------------------------------------------------
 export function parseMapPrompt(
   rawQuery: string,
-  previousIntent?: MapPromptIntent | null
+  previousIntent?: MapPromptIntent | null,
+  indexes?: EngineIndexes
 ): MapPromptIntent {
   const clean = rawQuery.trim();
-  const lower = clean.toLowerCase().replace(/₹/g, ' rs ');
+  const normalizedNum = clean
+    .toLowerCase()
+    .replace(/₹/g, ' rs ')
+    .replace(/(\d),(\d{3})/g, '$1$2')
+    .replace(/\b(\d+(?:\.\d+)?)k\b/gi, (_, num) => String(Math.round(parseFloat(num) * 1000)));
 
-  // Detect whether this looks like a short conversational refinement to the previous turn
+  // 1. Greeting / Help intent
+  if (/^(hi+|hello+|hey+|hlo|namaste|help|start|kya hai|what can you do|menu maps)\W*$/i.test(clean)) {
+    return {
+      rawQuery: clean,
+      mode: 'greeting',
+      nearMeRequested: true,
+      radiusKm: 3.5,
+      amenities: [],
+      cravingTerms: [],
+      corrections: [],
+      sortMode: 'relevance',
+    };
+  }
+
+  // 2. Check conversational follow-up refinement
   const isRefinement =
     !!previousIntent &&
-    /^(only|make it|filter|show only|cheaper|closer|under|within|below|open now|pure veg|veg only|sort by|with wifi|top rated)/i.test(
-      lower
+    previousIntent.mode !== 'greeting' &&
+    /^(only|make it|filter|show only|cheaper|closer|under|within|below|open now|pure veg|veg only|veg|non veg|sort by|with wifi|top rated|more|what about|aur|kam|sasta|\d+\s*km|\d+\s*rs)/i.test(
+      normalizedNum
     ) &&
     clean.split(/\s+/).length <= 6;
 
@@ -304,28 +558,69 @@ export function parseMapPrompt(
     ? {
         ...previousIntent,
         rawQuery: clean,
+        mode: 'discovery',
+        corrections: [],
         amenities: [...previousIntent.amenities],
         cravingTerms: [...previousIntent.cravingTerms],
       }
     : {
         rawQuery: clean,
+        mode: 'discovery',
         nearMeRequested: false,
         amenities: [],
         cravingTerms: [],
+        corrections: [],
         sortMode: 'relevance',
       };
 
+  // Clear direct venue lock if user enters a fresh non-refinement query
+  if (!isRefinement) {
+    delete base.targetRestaurantId;
+    delete base.targetRestaurantName;
+  }
+
+  // 3. Direct Venue Lookup (e.g. "Mocha Moments Cafe menu", "Tell me about Wenger's")
+  if (!isRefinement && indexes) {
+    const venueCandidate = normalizedNum
+      .replace(/\b(tell me about|details of|menu of|menu for|about|is|where is|timing of|timings of|hours of|phone of|contact|address of|open now|menu|price|prices|cafe|restaurant|kahan hai|ka|ki|ke|the)\b/gi, ' ')
+      .replace(/[^a-z0-9\s]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+    if (venueCandidate.length >= 4 && !indexes.culinaryWords.has(venueCandidate)) {
+      const venueHits = indexes.restaurantFuse.search(venueCandidate);
+      if (venueHits[0] && (venueHits[0].score ?? 1) <= 0.22) {
+        const v = venueHits[0].item;
+        // Avoid triggering venue lookup if the candidate matches a generic locality name
+        const isJustArea = SHORTHAND_AREA_CANDIDATES.some((a) =>
+          a.aliases.includes(venueCandidate)
+        );
+        if (!isJustArea) {
+          base.mode = 'venue_lookup';
+          base.targetRestaurantId = v.id;
+          base.targetRestaurantName = v.name;
+          if (typeof v.latitude === 'number' && typeof v.longitude === 'number') {
+            base.targetCoords = { latitude: v.latitude, longitude: v.longitude };
+            base.targetLocationName = v.city_area || v.landmark || v.name;
+            base.radiusKm = 2.0;
+          }
+          return base;
+        }
+      }
+    }
+  }
+
   // A. Proximity / "near me"
-  if (/\b(near me|nearby|around me|closest|nearest|walking distance|walkable)\b/i.test(lower)) {
+  if (/\b(near me|nearby|around me|closest|nearest|walking distance|walkable|aas paas|mere paas|pass me|mere pas)\b/i.test(normalizedNum)) {
     base.nearMeRequested = true;
     if (!isRefinement && !base.radiusKm) {
       base.radiusKm = 3.5;
     }
   }
 
-  // B. Explicit radius ("within 2 km", "under 500 m", "in 1.5km")
-  const kmMatch = lower.match(/\b(?:within|under|inside|in|upto|up to|max)?\s*(\d+(?:\.\d+)?)\s*(?:km|kms|kilometers?|kilometres?)\b/i);
-  const meterMatch = lower.match(/\b(?:within|under|inside|in|upto|up to|max)?\s*(\d{2,4})\s*(?:m|meters?|metres?)\b/i);
+  // B. Explicit Radius ("within 2 km", "under 500 m", "1.5km")
+  const kmMatch = normalizedNum.match(/\b(?:within|under|inside|in|upto|up to|max)?\s*(\d+(?:\.\d+)?)\s*(?:km|kms|kilometers?|kilometres?)\b/i);
+  const meterMatch = normalizedNum.match(/\b(?:within|under|inside|in|upto|up to|max)?\s*(\d{2,4})\s*(?:m|meters?|metres?)\b/i);
   if (kmMatch) {
     const val = parseFloat(kmMatch[1]);
     if (!Number.isNaN(val) && val > 0 && val <= 50) {
@@ -340,115 +635,162 @@ export function parseMapPrompt(
     }
   }
 
-  // C. Named Delhi locality / metro station
-  const mentionedArea = findMentionedLocality(lower);
+  // C. Named Delhi Locality / Metro Station (with fuzzy typo support)
+  const mentionedArea = findMentionedLocality(normalizedNum, indexes);
   if (mentionedArea) {
     base.targetLocationName = mentionedArea.name;
     base.targetCoords = mentionedArea.coords;
     if (!base.radiusKm) base.radiusKm = 3.5;
-  }
-
-  // D. Budget cap ("under 400", "below rs 300", "budget", "cheap")
-  const budgetMatch = lower.match(/\b(?:under|below|less than|within|max|upto|up to|budget|around)\s*(?:rs\.?|inr)?\s*(\d{2,4})\b/i);
-  if (budgetMatch && !/\b(km|kms|m|meter|star|stars)\b/i.test(lower.slice(budgetMatch.index || 0, (budgetMatch.index || 0) + budgetMatch[0].length + 6))) {
-    const cap = parseInt(budgetMatch[1], 10);
-    if (cap >= 40 && cap <= 5000) {
-      base.maxCostForTwo = cap;
+    if (mentionedArea.correctedFrom) {
+      base.corrections.push(`${mentionedArea.correctedFrom} → ${mentionedArea.name}`);
     }
-  } else if (/\b(cheap|cheapest|budget|affordable|pocket friendly|sasta|student)\b/i.test(lower)) {
-    base.maxCostForTwo = base.maxCostForTwo || 450;
-    if (/\bcheapest\b/i.test(lower)) base.sortMode = 'budget';
   }
 
-  // E. Minimum rating ("4.5+", "above 4.3", "top rated", "best")
-  const ratingMatch = lower.match(/\b(?:above|over|min|rating)?\s*([34]\.\d)\s*(?:\+|stars?|rated)?\b/i);
+  // D. Budget Cap (English + Hinglish patterns: "under 400", "400 tak", "400 me", "rs 300")
+  const prefixBudget = normalizedNum.match(
+    /\b(?:under|below|less than|within|max|upto|up to|budget|around|rs\.?|inr)\s*(?:rs\.?|inr)?\s*(\d{2,4})\b/i
+  );
+  const suffixBudget = normalizedNum.match(
+    /\b(\d{2,4})\s*(?:rs\.?|inr|rupees?|rupay|tak|ke andar|andar|mein|me|wala|under|below)\b/i
+  );
+  const budgetCandidateMatch = prefixBudget || suffixBudget;
+  if (budgetCandidateMatch) {
+    const idxStart = budgetCandidateMatch.index || 0;
+    const windowSlice = normalizedNum.slice(Math.max(0, idxStart - 4), idxStart + budgetCandidateMatch[0].length + 8);
+    if (!/\b(km|kms|meter|meters|star|stars|sector|phase|block)\b/i.test(windowSlice)) {
+      const cap = parseInt(budgetCandidateMatch[1], 10);
+      if (cap >= 40 && cap <= 5000) {
+        base.maxCostForTwo = cap;
+      }
+    }
+  } else if (/\b(cheap|cheapest|budget|affordable|pocket friendly|sasta|saste|student)\b/i.test(normalizedNum)) {
+    base.maxCostForTwo = base.maxCostForTwo || 450;
+    if (/\b(cheapest|sasta|saste)\b/i.test(normalizedNum)) base.sortMode = 'budget';
+  }
+
+  // E. Minimum Rating
+  const ratingMatch = normalizedNum.match(/\b(?:above|over|min|rating)?\s*([34]\.\d)\s*(?:\+|stars?|rated)?\b/i);
   if (ratingMatch) {
     const rVal = parseFloat(ratingMatch[1]);
     if (rVal >= 3 && rVal <= 5) base.minRating = rVal;
-  } else if (/\b(top rated|highest rated|best rated|popular|famous)\b/i.test(lower)) {
+  } else if (/\b(top rated|highest rated|best rated|popular|famous|sabse accha)\b/i.test(normalizedNum)) {
     base.minRating = 4.4;
     base.sortMode = 'rating';
-  } else if (/\bbest\b/i.test(lower) && !base.minRating) {
+  } else if (/\bbest\b/i.test(normalizedNum) && !base.minRating) {
     base.minRating = 4.2;
   }
 
-  // F. Dietary filter
-  if (/\b(pure veg|100% veg)\b/i.test(lower)) base.diet = 'veg';
-  else if (/\bjain\b/i.test(lower)) base.diet = 'jain';
-  else if (/\bvegan\b/i.test(lower)) base.diet = 'vegan';
-  else if (/\bhalal\b/i.test(lower)) base.diet = 'halal';
-  else if (/\b(non veg|non-veg)\b/i.test(lower)) base.diet = 'non_veg';
-  else if (/\b(veg|vegetarian)\b/i.test(lower)) base.diet = 'veg';
+  // F. Dietary Filter
+  if (/\b(pure veg|100% veg)\b/i.test(normalizedNum)) base.diet = 'veg';
+  else if (/\bjain\b/i.test(normalizedNum)) base.diet = 'jain';
+  else if (/\bvegan\b/i.test(normalizedNum)) base.diet = 'vegan';
+  else if (/\bhalal\b/i.test(normalizedNum)) base.diet = 'halal';
+  else if (/\b(non veg|non-veg)\b/i.test(normalizedNum)) base.diet = 'non_veg';
+  else if (/\b(veg|vegetarian)\b/i.test(normalizedNum)) base.diet = 'veg';
 
-  // G. Open Now & Late Night
-  if (/\b(open now|open|abhi khula|opened)\b/i.test(lower)) {
+  // G. Open Now & Meal Window
+  if (/\b(open now|open|abhi khula|khula|opened)\b/i.test(normalizedNum)) {
     base.onlyOpenNow = true;
   }
+  if (/\b(breakfast|morning)\b/i.test(normalizedNum)) base.mealPreference = 'breakfast';
+  else if (/\blunch\b/i.test(normalizedNum)) base.mealPreference = 'lunch';
+  else if (/\b(evening|snacks?)\b/i.test(normalizedNum)) base.mealPreference = 'evening_snacks';
+  else if (/\bdinner\b/i.test(normalizedNum)) base.mealPreference = 'dinner';
+  else if (/\b(late night|midnight)\b/i.test(normalizedNum)) base.mealPreference = 'late_night';
 
-  // H. Amenities & Vibe
+  // H. Soft Amenities & Vibes
   const amenityMatchers: [string, RegExp][] = [
-    ['wifi', /\b(wifi|wi-fi|work|study|laptop|coworking|plug)\b/i],
+    ['wifi', /\b(wi-?fi|work|study|laptop|coworking|plug)\b/i],
     ['rooftop', /\b(rooftop|terrace|sky)\b/i],
-    ['outdoor', /\b(outdoor|garden|courtyard|open air|lake)\b/i],
-    ['ac', /\b(ac|air conditioned)\b/i],
+    ['outdoor', /\b(outdoor|garden|courtyard|open air|patio|lake)\b/i],
+    ['ac', /\b(\bac\b|air conditioned)\b/i],
     ['live_music', /\b(live music|acoustic|music|gig)\b/i],
     ['couple', /\b(couple|date|romantic|aesthetic|cozy)\b/i],
-    ['family', /\b(family|kids|group)\b/i],
+    ['family', /\b(family|kids|group|party|birthday|friends|hangout)\b/i],
     ['late_night', /\b(late night|midnight|night)\b/i],
   ];
   for (const [key, regex] of amenityMatchers) {
-    if (regex.test(lower) && !base.amenities.includes(key)) {
+    if (regex.test(normalizedNum) && !base.amenities.includes(key)) {
       base.amenities.push(key);
     }
   }
 
   // I. Explicit Sort Mode
-  if (/\b(closest|nearest|walking distance)\b/i.test(lower)) {
+  if (/\b(closest|nearest|walking distance|sabse paas)\b/i.test(normalizedNum)) {
     base.sortMode = 'distance';
-  } else if (/\b(sort by rating|top rated|highest rated)\b/i.test(lower)) {
+  } else if (/\b(sort by rating|top rated|highest rated)\b/i.test(normalizedNum)) {
     base.sortMode = 'rating';
-  } else if (/\b(sort by price|cheapest|lowest price)\b/i.test(lower)) {
+  } else if (/\b(sort by price|cheapest|lowest price|sasta)\b/i.test(normalizedNum)) {
     base.sortMode = 'budget';
   } else if (base.nearMeRequested && base.sortMode === 'relevance') {
     base.sortMode = 'distance';
   }
 
-  // J. Extract Craving / Cuisine / Dish Keywords (strip location/numbers/stop-words)
-  let stripped = lower;
+  // J. Entity-First Culinary Extraction (Strip all non-food entities BEFORE matching dishes!)
+  let stripped = normalizedNum;
   if (mentionedArea?.matchedPhrase) {
     stripped = stripped.replace(new RegExp(escapeRegex(mentionedArea.matchedPhrase), 'gi'), ' ');
   }
   stripped = stripped
-    .replace(/\b\d+(?:\.\d+)?\s*(?:km|kms|m|meters?|rs\.?|inr|stars?)\b/gi, ' ')
-    .replace(/\b(?:pure\s+veg|non[\s-]+veg|open\s+now|near\s+me|top\s+rated|late\s+night|live\s+music)\b/gi, ' ')
+    .replace(/\b\d+(?:\.\d+)?\s*(?:km|kms|m|meters?|rs\.?|inr|stars?|tak|me|mein|wala)?\b/gi, ' ')
+    .replace(/\b(?:near\s+me|top\s+rated|highest\s+rated|best\s+rated|open\s+now|pocket\s+friendly)\b/gi, ' ')
+    .replace(DIET_WORDS_TO_STRIP, ' ')
+    .replace(AMENITY_WORDS_TO_STRIP, ' ')
     .replace(/[^a-z0-9\s]/g, ' ');
 
-  const rawTokens = stripped
+  const candidateTokens = stripped
     .split(/\s+/)
     .map((t) => t.trim())
-    .filter((t) => t.length >= 3 && !STOP_WORDS.has(t) && !/^\d+$/.test(t));
+    .filter(
+      (t) =>
+        t.length >= 3 &&
+        !CONVERSATIONAL_STOP_WORDS.has(t) &&
+        !MEAL_HINT_TERMS.has(t) &&
+        !/^\d+$/.test(t)
+    );
 
-  const isCafeGenericOnly = /\b(cafe|cafes|coffee shop)\b/i.test(lower) && rawTokens.length === 0;
-  if (isCafeGenericOnly && !isRefinement) {
-    rawTokens.push('cafe');
+  // Match against real culinary lexicon (with Fuse typo tolerance); ignore unknown chatter!
+  const matchedCulinaryTokens: string[] = [];
+  for (const tok of candidateTokens) {
+    if (!indexes || indexes.culinaryWords.has(tok) || FOOD_SYNONYMS[tok]) {
+      matchedCulinaryTokens.push(tok);
+    } else if (tok.length >= 4) {
+      const fuzzyHits = indexes.dishFuse.search(tok);
+      if (fuzzyHits[0] && (fuzzyHits[0].score ?? 1) <= 0.28) {
+        const corrected = fuzzyHits[0].item;
+        matchedCulinaryTokens.push(corrected);
+        base.corrections.push(`${tok} → ${corrected}`);
+      }
+    }
   }
 
-  if (rawTokens.length > 0) {
-    const expanded = new Set<string>(isRefinement ? [...base.cravingTerms, ...rawTokens] : rawTokens);
-    for (const tok of rawTokens) {
+  // If user specifically asked for "cafe / coffee shop" with no other dish, set gentle 'cafe' token
+  if (
+    matchedCulinaryTokens.length === 0 &&
+    /\b(cafe|cafes|coffee shop)\b/i.test(normalizedNum) &&
+    !isRefinement
+  ) {
+    matchedCulinaryTokens.push('cafe');
+  }
+
+  if (matchedCulinaryTokens.length > 0) {
+    const expanded = new Set<string>(
+      isRefinement ? [...base.cravingTerms, ...matchedCulinaryTokens] : matchedCulinaryTokens
+    );
+    for (const tok of matchedCulinaryTokens) {
       if (FOOD_SYNONYMS[tok]) {
         FOOD_SYNONYMS[tok].forEach((syn) => expanded.add(syn));
       }
     }
     base.cravingTerms = Array.from(expanded);
-    base.rawCravingPhrase = rawTokens.join(' ');
+    base.rawCravingPhrase = matchedCulinaryTokens.join(' ');
   }
 
   return base;
 }
 
 // ---------------------------------------------------------------------------
-// 4. Execution & Structured Chat Response Builder
+// 4. Execution, 4-Tier Progressive Relaxation & Personalized Reply
 // ---------------------------------------------------------------------------
 export interface RunMapChatOptions {
   query: string;
@@ -476,9 +818,10 @@ export function runMapChatQuery({
   intentOverride,
   now = new Date(),
 }: RunMapChatOptions): MapChatResponse {
-  const intent = intentOverride ?? parseMapPrompt(query, previousIntent);
+  const indexes = buildOrGetIndexes(restaurants, menuItems);
+  const intent = intentOverride ?? parseMapPrompt(query, previousIntent, indexes);
 
-  // Determine search anchor coordinates & human label
+  // Anchor resolution
   let anchorCoords: GeoCoordinates = DEFAULT_DELHI_ANCHOR;
   let anchorLabel = 'Central Delhi (Connaught Place)';
   let hasActiveGeoAnchor = false;
@@ -505,19 +848,14 @@ export function runMapChatQuery({
     hasActiveGeoAnchor = true;
   }
 
-  const effectiveRadiusKm =
-    intent.radiusKm ?? (hasActiveGeoAnchor ? 4.5 : 22);
+  const baseRadiusKm = intent.radiusKm ?? (hasActiveGeoAnchor ? 4.5 : 22);
 
-  // Build quick lookup: restaurantId -> MenuItem[]
-  const dishesByRest = new Map<string, MenuItem[]>();
-  for (const item of menuItems) {
-    if (!item.is_available) continue;
-    const arr = dishesByRest.get(item.restaurant_id) || [];
-    arr.push(item);
-    dishesByRest.set(item.restaurant_id, arr);
-  }
-
-  const scoreAndFilter = (radiusLimitKm: number, relaxBudget: boolean): MapChatRestaurantMatch[] => {
+  const scoreAndFilter = (opts: {
+    radiusLimitKm: number;
+    strictAmenities: boolean;
+    relaxBudget: boolean;
+    skipCravingGate?: boolean;
+  }): MapChatRestaurantMatch[] => {
     const matches: MapChatRestaurantMatch[] = [];
 
     for (const r of restaurants) {
@@ -528,20 +866,18 @@ export function runMapChatQuery({
         ? calculateDistanceKm(anchorCoords.latitude, anchorCoords.longitude, r.latitude, r.longitude)
         : null;
 
-      // 1. Radius Check
-      if (distKm !== null && distKm > radiusLimitKm) {
+      if (distKm !== null && distKm > opts.radiusLimitKm) {
         continue;
       }
 
-      // 2. Open Now Check
       const { isOpenNow, todayHoursLabel } = evaluateRestaurantOpenStatus(r, now);
       if (intent.onlyOpenNow && !isOpenNow) {
         continue;
       }
 
-      // 3. Dietary Check
       const rDiets = (r.dietary_options || []).map((d) => d.toLowerCase());
-      const rDishes = dishesByRest.get(r.id) || [];
+      const rDishes = indexes.dishesByRest.get(r.id) || [];
+
       if (intent.diet === 'veg') {
         const isPureVegRest = rDiets.some((d) => d.includes('pure veg') || d.includes('vegetarian'));
         const hasVegDishes = rDishes.some((d) => d.dietary_tags?.includes('Veg') || d.dietary_tags?.includes('Pure Veg'));
@@ -556,13 +892,15 @@ export function runMapChatQuery({
         if (!rDiets.some((d) => d.includes('halal'))) continue;
       }
 
-      // 4. Budget Check (for two OR specific dish price when craving a non-generic dish)
       const effectiveCost = r.average_cost_for_two || 400;
-      const budgetLimit = relaxBudget && intent.maxCostForTwo ? Math.round(intent.maxCostForTwo * 1.35) : intent.maxCostForTwo;
+      const budgetLimit = opts.relaxBudget && intent.maxCostForTwo
+        ? Math.round(intent.maxCostForTwo * 1.35)
+        : intent.maxCostForTwo;
       const isSpecificDishSearch =
         intent.cravingTerms.length > 0 &&
         intent.rawCravingPhrase !== 'cafe' &&
         intent.rawCravingPhrase !== 'cafes';
+
       if (budgetLimit) {
         const hasAffordableDish =
           isSpecificDishSearch &&
@@ -574,13 +912,12 @@ export function runMapChatQuery({
         if (effectiveCost > budgetLimit && !hasAffordableDish) continue;
       }
 
-      // 5. Minimum Rating Check
       const rating = r.rating_avg || r.rating || 4.3;
       if (intent.minRating && rating < intent.minRating) {
         continue;
       }
 
-      // 6. Amenity Check
+      // Amenities & Vibes (Strict in Tier 1, Bonus in Tier 2+)
       const facilitiesStr = [
         ...(r.facilities || []),
         ...(r.ambience_tags || []),
@@ -591,20 +928,29 @@ export function runMapChatQuery({
         .join(' ')
         .toLowerCase();
 
+      let amenityBonus = 0;
       if (intent.amenities.length > 0) {
-        let amenityOk = true;
+        let matchedCount = 0;
+        let hardMiss = false;
         for (const am of intent.amenities) {
-          if (am === 'wifi' && !/wi-?fi|work|study|laptop/.test(facilitiesStr)) amenityOk = false;
-          if (am === 'rooftop' && !/rooftop|terrace/.test(facilitiesStr)) amenityOk = false;
-          if (am === 'outdoor' && !/outdoor|garden|open air|patio/.test(facilitiesStr)) amenityOk = false;
-          if (am === 'ac' && !/\bac\b|air condition/.test(facilitiesStr)) amenityOk = false;
-          if (am === 'live_music' && !/live music|music/.test(facilitiesStr)) amenityOk = false;
-          if (am === 'late_night' && !/night|12|1:|2:|3:/.test(JSON.stringify(r.opening_hours || '') + facilitiesStr)) amenityOk = false;
+          let hit = false;
+          if (am === 'wifi') hit = /wi-?fi|work|study|laptop/.test(facilitiesStr);
+          else if (am === 'rooftop') hit = /rooftop|terrace|open air/.test(facilitiesStr);
+          else if (am === 'outdoor') hit = /outdoor|garden|open air|patio|rooftop/.test(facilitiesStr);
+          else if (am === 'ac') hit = /\bac\b|air condition/.test(facilitiesStr);
+          else if (am === 'live_music') hit = /live music|music/.test(facilitiesStr);
+          else if (am === 'couple') hit = /couple|date|cozy|aesthetic|cafe|rooftop/.test(facilitiesStr + ' ' + r.short_description.toLowerCase());
+          else if (am === 'family') hit = /family|seating|dine|north indian|cafe/.test(facilitiesStr + ' ' + (r.cuisine_types || []).join(' ').toLowerCase());
+          else if (am === 'late_night') hit = /night|12:|1:|2:|3:/.test(JSON.stringify(r.opening_hours || '') + facilitiesStr);
+
+          if (hit) matchedCount++;
+          else if (am === 'wifi' || am === 'rooftop' || am === 'live_music') hardMiss = true;
         }
-        if (!amenityOk) continue;
+        if (opts.strictAmenities && hardMiss) continue;
+        amenityBonus = matchedCount * 6;
       }
 
-      // 7. Dish & Cuisine Craving Match + Collect Matching Dishes
+      // Dish & Cuisine Craving Match
       const restCorpus = [
         r.name,
         r.short_description,
@@ -620,13 +966,11 @@ export function runMapChatQuery({
       const matchedDishes: MenuItem[] = [];
       let dishMatchWeight = 0;
 
-      if (intent.cravingTerms.length > 0) {
+      if (intent.cravingTerms.length > 0 && !opts.skipCravingGate) {
         for (const dish of rDishes) {
           const dText = `${dish.name} ${dish.description || ''} ${dish.category_name || ''}`.toLowerCase();
           const hit = intent.cravingTerms.some((tok) => dText.includes(tok));
-          if (hit) {
-            matchedDishes.push(dish);
-          }
+          if (hit) matchedDishes.push(dish);
         }
         matchedDishes.sort((a, b) => {
           const aNameHit = intent.cravingTerms.some((t) => a.name.toLowerCase().includes(t)) ? 1 : 0;
@@ -642,34 +986,36 @@ export function runMapChatQuery({
           continue;
         }
       } else {
-        // Default: showcase top 2 must-try/featured dishes on card, or first 2 menu items
         const featured = rDishes.filter((d) => d.is_must_try || d.is_featured);
         matchedDishes.push(...(featured.length > 0 ? featured : rDishes).slice(0, 2));
       }
 
-      // 8. Compute Composite Ranking Score & Reasons
+      // Composite Score
       let score = rating * 10 + Math.min((r.rating_count || 20) / 40, 6);
-      score += Math.min(dishMatchWeight, 22);
+      score += Math.min(dishMatchWeight, 22) + amenityBonus;
       if (isOpenNow) score += 4;
+      if (intent.targetRestaurantId === r.id) score += 1000;
       if (distKm !== null) {
         score += Math.max(0, 18 - distKm * 3.5);
       }
       if (intent.diet === 'veg' && rDiets.some((d) => d.includes('pure veg'))) {
         score += 6;
       }
+      if (intent.mealPreference && r.meal_types?.some((m) => m.toLowerCase().includes(intent.mealPreference!.split('_')[0]))) {
+        score += 5;
+      }
 
       const reasons: string[] = [];
       if (distKm !== null && distKm <= 1.2) reasons.push(`Very Close (${distKm.toFixed(1)} km)`);
       else if (distKm !== null) reasons.push(`${distKm.toFixed(1)} km away`);
-      if (rating >= 4.5) reasons.push(`Top Rated ★ ${rating.toFixed(1)}`);
+      if (rating >= 4.5) reasons.push(`★ ${rating.toFixed(1)} Rated`);
       if (intent.diet === 'veg' && rDiets.some((d) => d.includes('pure veg'))) reasons.push('100% Pure Veg');
       if (matchedDishes.length > 0 && intent.cravingTerms.length > 0) {
-        reasons.push(`Serves ${matchedDishes[0].name} (₹${matchedDishes[0].price})`);
+        reasons.push(`${matchedDishes[0].name} ₹${matchedDishes[0].price}`);
       }
       if (r.wifi_available || /wi-?fi/.test(facilitiesStr)) {
         if (intent.amenities.includes('wifi')) reasons.push('Free Wi-Fi');
       }
-      if (isOpenNow && intent.onlyOpenNow) reasons.push('Open Now');
 
       matches.push({
         restaurant: r,
@@ -684,8 +1030,11 @@ export function runMapChatQuery({
       });
     }
 
-    // Apply Sort Mode
     matches.sort((a, b) => {
+      if (intent.targetRestaurantId) {
+        if (a.restaurant.id === intent.targetRestaurantId) return -1;
+        if (b.restaurant.id === intent.targetRestaurantId) return 1;
+      }
       if (intent.sortMode === 'distance') {
         const dA = a.distanceKm ?? 999;
         const dB = b.distanceKm ?? 999;
@@ -696,7 +1045,7 @@ export function runMapChatQuery({
         if (intent.cravingTerms.length > 0) {
           const hasDishA = a.matchedDishes.length > 0 ? 1 : 0;
           const hasDishB = b.matchedDishes.length > 0 ? 1 : 0;
-          if (hasDishA !== hasDishB) return hasDishB - hasDishA;
+          if (hasDishA !== hasDishB) return bDishDelta(hasDishA, hasDishB);
         }
         const rA = Math.round((a.restaurant.rating_avg || 4.3) * 5);
         const rB = Math.round((b.restaurant.rating_avg || 4.3) * 5);
@@ -715,28 +1064,80 @@ export function runMapChatQuery({
     return matches;
   };
 
-  let finalEffectiveRadiusKm = effectiveRadiusKm;
-  let allMatches = scoreAndFilter(finalEffectiveRadiusKm, false);
+  function bDishDelta(a: number, b: number) {
+    return b - a;
+  }
+
+  // 4-Tier Progressive Relaxation Pipeline (Zero Dead-End Guarantee)
+  let finalRadiusKm = baseRadiusKm;
+  let allMatches = scoreAndFilter({
+    radiusLimitKm: finalRadiusKm,
+    strictAmenities: true,
+    relaxBudget: false,
+  });
   let relaxedFallbackNote: string | undefined;
 
-  // Smart fallback: expand radius automatically if strict radius returned 0 matches
-  if (allMatches.length === 0) {
-    const widenedRadius = Math.max(effectiveRadiusKm * 2.5, 12);
-    allMatches = scoreAndFilter(widenedRadius, false);
+  if (allMatches.length === 0 && intent.amenities.length > 0) {
+    allMatches = scoreAndFilter({
+      radiusLimitKm: finalRadiusKm,
+      strictAmenities: false,
+      relaxBudget: false,
+    });
     if (allMatches.length > 0) {
-      relaxedFallbackNote = `No exact match within ${effectiveRadiusKm} km — expanded to ${widenedRadius} km around ${anchorLabel}.`;
-      finalEffectiveRadiusKm = widenedRadius;
-    } else if (intent.maxCostForTwo) {
-      allMatches = scoreAndFilter(25, true);
-      if (allMatches.length > 0) {
-        relaxedFallbackNote = `Showing closest verified matches slightly above ₹${intent.maxCostForTwo} across Delhi NCR.`;
-        finalEffectiveRadiusKm = 25;
-      }
+      relaxedFallbackNote = `Showing best nearby matches around ${anchorLabel} (relaxed strict amenity tag filter).`;
     }
   }
 
-  // Build active filter chips for UI transparency
+  if (allMatches.length === 0) {
+    const widened = Math.max(Math.round(baseRadiusKm * 2.5), 12);
+    allMatches = scoreAndFilter({
+      radiusLimitKm: widened,
+      strictAmenities: false,
+      relaxBudget: false,
+    });
+    if (allMatches.length > 0) {
+      finalRadiusKm = widened;
+      relaxedFallbackNote = `Expanded search radius to ${widened} km around ${anchorLabel} to bring you the closest verified spots.`;
+    }
+  }
+
+  if (allMatches.length === 0) {
+    finalRadiusKm = 30;
+    allMatches = scoreAndFilter({
+      radiusLimitKm: 30,
+      strictAmenities: false,
+      relaxBudget: true,
+    });
+    if (allMatches.length > 0) {
+      relaxedFallbackNote = `Showing top matching spots across Delhi NCR${
+        intent.maxCostForTwo ? ` (expanded slightly above ₹${intent.maxCostForTwo})` : ''
+      }.`;
+    }
+  }
+
+  // Final safety net: never leave user empty-handed if restaurants exist
+  if (allMatches.length === 0 && restaurants.length > 0) {
+    finalRadiusKm = 30;
+    allMatches = scoreAndFilter({
+      radiusLimitKm: 30,
+      strictAmenities: false,
+      relaxBudget: true,
+      skipCravingGate: true,
+    });
+    if (allMatches.length > 0) {
+      relaxedFallbackNote = `Showing the top verified cafes nearest to ${anchorLabel}. Try refining with a dish like Coffee, Pizza, Momos, or Pure Veg.`;
+    }
+  }
+
+  // Active Filter Chips
   const activeChips: ActiveFilterChip[] = [];
+  if (intent.targetRestaurantName) {
+    activeChips.push({
+      id: 'chip-venue',
+      key: 'venue',
+      label: `🏠 ${intent.targetRestaurantName}`,
+    });
+  }
   if (intent.targetLocationName || intent.nearMeRequested) {
     activeChips.push({
       id: 'chip-loc',
@@ -748,7 +1149,7 @@ export function runMapChatQuery({
     activeChips.push({
       id: 'chip-rad',
       key: 'radius',
-      label: `Within ${intent.radiusKm} km`,
+      label: `Within ${finalRadiusKm} km`,
     });
   }
   if (intent.rawCravingPhrase) {
@@ -795,7 +1196,7 @@ export function runMapChatQuery({
     });
   }
 
-  // Systematic Chat Highlights & Summary Text
+  // Personalized Title & Summary
   const topMatch = allMatches[0];
   const minCost = allMatches.length > 0
     ? Math.min(...allMatches.map((m) => m.restaurant.average_cost_for_two || 400))
@@ -804,18 +1205,52 @@ export function runMapChatQuery({
     ? Math.max(...allMatches.map((m) => m.restaurant.rating_avg || 4.3))
     : null;
 
+  let assistantTitle = 'Smart Local Picks';
   let assistantSummary = '';
-  if (allMatches.length === 0) {
-    assistantSummary =
-      'I could not find an exact cafe match for those combined filters right now. Try broadening your dish keyword or resetting a filter chip below.';
+  let personalizedTip: string | undefined;
+
+  if (intent.mode === 'greeting') {
+    assistantTitle = 'Menu Maps Local Guide';
+    assistantSummary = `Namaste! Tell me any craving, budget, metro station, or vibe (like "pure veg pizza under ₹400" or "best cafe near Hudson Lane"). Right now, I've pinned ${allMatches.length} verified spots around ${anchorLabel}.`;
+    personalizedTip = 'All prices shown are exact in-store counter rates with 0% delivery app markup.';
+  } else if (intent.mode === 'venue_lookup' && topMatch) {
+    const r = topMatch.restaurant;
+    const rating = (r.rating_avg || r.rating || 4.5).toFixed(1);
+    assistantTitle = r.name;
+    assistantSummary = `${r.name} in ${r.landmark || r.city_area || r.city} is rated ★${rating} (${topMatch.isOpenNow ? 'Open Now' : topMatch.todayHoursLabel}), around ₹${r.average_cost_for_two || 400} for two.${
+      topMatch.matchedDishes[0]
+        ? ` Popular counter pick: ${topMatch.matchedDishes[0].name} at ₹${topMatch.matchedDishes[0].price}.`
+        : ''
+    }`;
+    if (topMatch.nearestMetro) {
+      personalizedTip = `Nearest metro: ${topMatch.nearestMetro.name} (${topMatch.nearestMetro.walkingMinutes} min walk).`;
+    }
+  } else if (topMatch) {
+    const r = topMatch.restaurant;
+    const savings = calculateCounterSavings(r.average_cost_for_two || 400);
+    const closestPhrase =
+      topMatch.distanceKm !== null && topMatch.travelEstimate
+        ? `${topMatch.distanceKm.toFixed(1)} km away (${topMatch.travelEstimate.primaryTimeLabel})`
+        : `in ${r.city_area || r.city}`;
+
+    assistantTitle = intent.rawCravingPhrase
+      ? `Top Picks for "${intent.rawCravingPhrase}"`
+      : `Best Matches Near ${anchorLabel}`;
+
+    assistantSummary = `Found ${allMatches.length} verified cafe${
+      allMatches.length === 1 ? '' : 's'
+    } near ${anchorLabel}${
+      intent.rawCravingPhrase ? ` serving ${intent.rawCravingPhrase}` : ''
+    }. Top pick ${r.name} is ${closestPhrase} (★${(r.rating_avg || 4.5).toFixed(1)}, ₹${
+      r.average_cost_for_two || 400
+    } for 2).`;
+
+    if (topMatch.matchedDishes[0]) {
+      personalizedTip = `Try ${topMatch.matchedDishes[0].name} at ₹${topMatch.matchedDishes[0].price} — save ~₹${savings.totalSavings} ordering direct vs delivery apps.`;
+    }
   } else {
-    const closestText =
-      topMatch?.distanceKm !== null && topMatch?.travelEstimate
-        ? ` Closest pick is ${topMatch.restaurant.name} at ${topMatch.distanceKm.toFixed(1)} km (${topMatch.travelEstimate.primaryTimeLabel}).`
-        : ` Top pick is ${topMatch.restaurant.name} (★ ${(topMatch.restaurant.rating_avg || 4.5).toFixed(1)}).`;
-    assistantSummary = `Found ${allMatches.length} verified spot${allMatches.length === 1 ? '' : 's'} near ${anchorLabel}${
-      intent.rawCravingPhrase ? ` for "${intent.rawCravingPhrase}"` : ''
-    } with 0% counter markup.${closestText}`;
+    assistantTitle = 'No Active Cafes';
+    assistantSummary = 'Try adjusting a filter chip below or searching across All Delhi NCR.';
   }
 
   const highlights: { label: string; value: string }[] = [];
@@ -828,11 +1263,15 @@ export function runMapChatQuery({
       highlights.push({ label: 'Top Rating', value: `★ ${maxRating.toFixed(1)}` });
     }
     if (minCost !== null) {
-      highlights.push({ label: 'From', value: `₹${minCost} for 2` });
+      highlights.push({ label: 'Counter From', value: `₹${minCost} / 2` });
     }
   }
 
-  // Contextual follow-up quick prompts
+  const didYouMeanNote =
+    intent.corrections.length > 0
+      ? `Smart match applied: ${intent.corrections.join(', ')}`
+      : undefined;
+
   const followUpSuggestions: string[] = [];
   if (!intent.onlyOpenNow) followUpSuggestions.push('Only open now');
   if (intent.diet !== 'veg') followUpSuggestions.push('Pure veg only');
@@ -844,14 +1283,87 @@ export function runMapChatQuery({
     intent,
     anchorLabel,
     anchorCoords,
-    effectiveRadiusKm: finalEffectiveRadiusKm,
+    effectiveRadiusKm: finalRadiusKm,
+    assistantTitle,
     assistantSummary,
+    personalizedTip,
     highlights,
     activeChips,
     results: allMatches.slice(0, 12),
     mapPins: allMatches.slice(0, 55),
     totalMatchedCount: allMatches.length,
     relaxedFallbackNote,
+    didYouMeanNote,
     followUpSuggestions: followUpSuggestions.slice(0, 4),
   };
+}
+
+// ---------------------------------------------------------------------------
+// 5. Instant Live Autocomplete Suggestions (Client-side < 5ms)
+// ---------------------------------------------------------------------------
+export function getMapPromptSuggestions(
+  partialInput: string,
+  restaurants: Restaurant[],
+  menuItems: MenuItem[]
+): PromptAutocompleteItem[] {
+  const q = partialInput.trim().toLowerCase();
+  if (q.length < 2) return [];
+
+  const indexes = buildOrGetIndexes(restaurants, menuItems);
+  const items: PromptAutocompleteItem[] = [];
+  const seen = new Set<string>();
+
+  // 1. Matching Areas / Metros
+  const areaHits = indexes.areaFuse.search(q).slice(0, 2);
+  for (const hit of areaHits) {
+    const key = `area:${hit.item.name}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      items.push({
+        id: key,
+        kind: 'area',
+        label: `Best cafes in ${hit.item.name}`,
+        sublabel: 'Neighborhood · Live distance & map zoom',
+        promptValue: `Best cafes in ${hit.item.name}`,
+      });
+    }
+  }
+
+  // 2. Matching Specific Restaurants
+  const restHits = indexes.restaurantFuse.search(q).slice(0, 2);
+  for (const hit of restHits) {
+    const r = hit.item;
+    const key = `rest:${r.id}`;
+    if (!seen.has(key)) {
+      seen.add(key);
+      items.push({
+        id: key,
+        kind: 'restaurant',
+        label: r.name,
+        sublabel: `${r.city_area || r.landmark || r.city} · ★ ${(r.rating_avg || 4.4).toFixed(1)} · ₹${r.average_cost_for_two || 400}`,
+        promptValue: `Tell me about ${r.name}`,
+      });
+    }
+  }
+
+  // 3. Matching Dish Phrases
+  for (const dishName of indexes.popularDishPhrases) {
+    if (dishName.includes(q)) {
+      const cap = dishName.replace(/\b\w/g, (c) => c.toUpperCase());
+      const key = `dish:${cap}`;
+      if (!seen.has(key)) {
+        seen.add(key);
+        items.push({
+          id: key,
+          kind: 'dish',
+          label: `${cap} near me`,
+          sublabel: 'Verified counter menu dish',
+          promptValue: `${cap} near me`,
+        });
+        if (items.length >= 6) break;
+      }
+    }
+  }
+
+  return items.slice(0, 6);
 }
