@@ -39,7 +39,8 @@ import {
   ArrowLeft,
   Building2,
   PhoneCall,
-  Train
+  Train,
+  Download
 } from 'lucide-react';
 import { 
   Restaurant, 
@@ -75,6 +76,10 @@ import { UpsellPairingPrompt } from '../components/restaurant/UpsellPairingPromp
 import { getSmartDishImage } from '../lib/dishImageRegistry';
 import { StickyCategoryBar } from '../components/restaurant/StickyCategoryBar';
 import { lazyWithRetry } from '../lib/lazyWithRetry';
+import {
+  generateRestaurantMenuImages,
+  GeneratedMenuPage,
+} from '../lib/chalkboardMenuGenerator';
 
 const RestaurantQrModal = lazyWithRetry(
   () => import('../components/RestaurantQrModal'),
@@ -217,6 +222,9 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
   const [showClaimModal, setShowClaimModal] = useState(false);
   const [showTableScannerModal, setShowTableScannerModal] = useState(false);
   const [showPhysicalMenuModal, setShowPhysicalMenuModal] = useState(false);
+  const [physicalMenuInitialIdx, setPhysicalMenuInitialIdx] = useState(0);
+  const [generatedMenuPages, setGeneratedMenuPages] = useState<GeneratedMenuPage[]>([]);
+  const [isGeneratingMenuCards, setIsGeneratingMenuCards] = useState<boolean>(false);
 
   // Owner & Live Announcements State
   const [ownerSession, setOwnerSession] = useState<RestaurantOwnerAccount | null>(null);
@@ -289,6 +297,75 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       });
     };
   }, [slug]);
+
+  // Auto-generate branded Chalkboard Menu Cover & Item Sheets whenever restaurant & items are ready
+  useEffect(() => {
+    if (!restaurant) return;
+    let cancelled = false;
+    setIsGeneratingMenuCards(true);
+
+    generateRestaurantMenuImages({
+      restaurant,
+      categories,
+      menuItems,
+      activeAnnouncement,
+    })
+      .then((suite) => {
+        if (!cancelled) {
+          setGeneratedMenuPages(suite.allPages);
+        }
+      })
+      .catch((err) => {
+        console.warn('Chalkboard menu card generation error:', err);
+      })
+      .finally(() => {
+        if (!cancelled) {
+          setIsGeneratingMenuCards(false);
+        }
+      });
+
+    return () => {
+      cancelled = true;
+    };
+  }, [restaurant?.id, categories.length, menuItems.length, activeAnnouncement?.id]);
+
+  const combinedMenuGallery = useMemo(() => {
+    const list: { url: string; label: string; isGenerated: boolean; modalIdx: number }[] = [];
+    generatedMenuPages.forEach((p, idx) => {
+      list.push({
+        url: p.url,
+        label: p.label,
+        isGenerated: true,
+        modalIdx: idx,
+      });
+    });
+
+    const ownerMenuUrls =
+      restaurant?.menu_pages && restaurant.menu_pages.length > 0
+        ? restaurant.menu_pages
+        : [];
+    ownerMenuUrls.forEach((url, i) => {
+      list.push({
+        url,
+        label: `Counter Photo ${i + 1}`,
+        isGenerated: false,
+        modalIdx: generatedMenuPages.length + i,
+      });
+    });
+
+    if (ownerMenuUrls.length === 0 && galleryImages.length > 0) {
+      galleryImages.forEach((g, i) => {
+        list.push({
+          url: g.image_url,
+          label: g.caption || `Cafe Photo ${i + 1}`,
+          isGenerated: false,
+          modalIdx: generatedMenuPages.length,
+        });
+      });
+    }
+
+    return list;
+  }, [generatedMenuPages, restaurant?.menu_pages, galleryImages]);
 
   const loadRestaurantData = async () => {
     const cleanSlug = decodeURIComponent(slug).trim().toLowerCase();
@@ -704,12 +781,15 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
           <div className="absolute bottom-4 right-4 sm:right-6 pointer-events-auto">
             <button
               type="button"
-              onClick={() => setShowPhysicalMenuModal(true)}
+              onClick={() => {
+                setPhysicalMenuInitialIdx(0);
+                setShowPhysicalMenuModal(true);
+              }}
               className="px-3.5 py-1.5 rounded-full bg-black/50 hover:bg-black/70 backdrop-blur-md text-white text-xs font-bold flex items-center gap-1.5 border border-white/20 transition-all cursor-pointer shadow-md"
-              title="View Photo Gallery & Paper Menu"
+              title="View Menu Cards & Photo Gallery"
             >
               <Camera className="w-3.5 h-3.5 text-amber-300" />
-              <span>{galleryImages.length > 0 ? `${galleryImages.length} Photos` : 'View Photos'}</span>
+              <span>{combinedMenuGallery.length > 0 ? `${combinedMenuGallery.length} Menu Cards` : 'View Menu Cards'}</span>
             </button>
           </div>
         </div>
@@ -887,11 +967,14 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             {/* Paper Flipbook Modal */}
             <button
               type="button"
-              onClick={() => setShowPhysicalMenuModal(true)}
+              onClick={() => {
+                setPhysicalMenuInitialIdx(0);
+                setShowPhysicalMenuModal(true);
+              }}
               className="btn bg-[#FAF8F5] hover:bg-stone-100 text-[#1C1917] border border-[#EAE5DD] min-h-[46px] px-4 text-sm font-semibold flex items-center gap-2 cursor-pointer"
             >
               <FileText className="w-4 h-4 text-[#0F766E]" />
-              <span>Real Counter Menu</span>
+              <span>Visual Menu Cards</span>
             </button>
 
             {/* Call Button */}
@@ -1002,6 +1085,72 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 onAddToCart={handleAddToCart}
                 cartMap={cartMap}
               />
+
+              {/* Auto-Generated Visual Chalkboard Menu Cards Strip */}
+              {(isGeneratingMenuCards || combinedMenuGallery.length > 0) && (
+                <div className="bg-[#18191C] text-white rounded-[20px] border border-stone-800 p-4 sm:p-5 shadow-sm space-y-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-3">
+                    <div>
+                      <span className="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-[#FF8A6B]">
+                        <FileText className="w-3.5 h-3.5" />
+                        <span>Visual Menu Cards</span>
+                      </span>
+                      <h3 className="font-heading font-bold text-base sm:text-lg text-white mt-0.5">
+                        {restaurant.name} Menu Sheets &amp; Cover Card
+                      </h3>
+                    </div>
+
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setPhysicalMenuInitialIdx(0);
+                        setShowPhysicalMenuModal(true);
+                      }}
+                      className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#D8350F] hover:bg-[#FF5A36] text-white text-xs font-bold transition-colors cursor-pointer shrink-0"
+                    >
+                      <Eye className="w-3.5 h-3.5" />
+                      <span>Fullscreen &amp; Download</span>
+                    </button>
+                  </div>
+
+                  {isGeneratingMenuCards && combinedMenuGallery.length === 0 ? (
+                    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                      {[1, 2].map((n) => (
+                        <div
+                          key={n}
+                          className="w-[118px] sm:w-[140px] aspect-[3/4] rounded-xl bg-stone-800 animate-pulse shrink-0 border border-stone-700"
+                        />
+                      ))}
+                    </div>
+                  ) : (
+                    <div className="flex gap-3 overflow-x-auto no-scrollbar pb-1">
+                      {combinedMenuGallery.map((card, idx) => (
+                        <button
+                          key={`${card.label}-${idx}`}
+                          type="button"
+                          onClick={() => {
+                            setPhysicalMenuInitialIdx(card.modalIdx);
+                            setShowPhysicalMenuModal(true);
+                          }}
+                          className="group relative w-[118px] sm:w-[140px] aspect-[3/4] rounded-xl overflow-hidden border border-stone-700 hover:border-[#FF5A36] bg-stone-900 shrink-0 cursor-pointer transition-all text-left"
+                        >
+                          <img
+                            src={card.url}
+                            alt={`${restaurant.name} – ${card.label}`}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          />
+                          <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/85 via-black/40 to-transparent p-2 flex items-center justify-between gap-1">
+                            <span className="text-[11px] font-bold text-white truncate">
+                              {card.label}
+                            </span>
+                            <Eye className="w-3 h-3 text-[#FF8A6B] shrink-0" />
+                          </div>
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
 
               {/* Category Tabs (Sticky Category Bar with Auto-Scroll & Counts) */}
               <StickyCategoryBar
@@ -1276,51 +1425,59 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 )}
               </div>
 
-              {/* Paper Menu / Atmosphere Photos Card */}
-              {((restaurant.menu_pages && restaurant.menu_pages.length > 0) || galleryImages.length > 0) && (
-                <div className="bg-white rounded-3xl border border-[#EFEAE2] p-6 sm:p-7 shadow-xs space-y-4">
+              {/* Menu Card Images & Original Rate Cards Gallery */}
+              {combinedMenuGallery.length > 0 && (
+                <div className="bg-white rounded-[24px] border border-[#EAE5DD] p-5 sm:p-6 shadow-2xs space-y-4">
                   <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-stone-100">
                     <div>
-                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-emerald-800 text-xs font-bold uppercase tracking-wider mb-1.5 border border-emerald-200/60">
-                        <FileText className="w-3.5 h-3.5 text-emerald-600" />
-                        Original Counter Menu & Photos
+                      <span className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-emerald-50 text-[#0F766E] text-xs font-bold uppercase tracking-wider mb-1.5 border border-emerald-200/60">
+                        <FileText className="w-3.5 h-3.5 text-[#0F766E]" />
+                        Visual Menu Cards &amp; Rate Sheets
                       </span>
-                      <h3 className="font-heading font-black text-xl text-[#1C1917]">
-                        Verified In-Store Rate Card & Atmosphere
+                      <h3 className="font-heading font-bold text-xl text-[#1C1917]">
+                        Menu Images &amp; Verified Counter Cards
                       </h3>
-                      <p className="text-xs text-stone-500">
-                        Authentic laminated rate cards photographed directly at {restaurant.name}'s counter.
+                      <p className="text-xs text-[#6B6560]">
+                        Auto-crafted from {restaurant.name}&apos;s verified cafe profile and live counter prices. Tap any card to zoom or download.
                       </p>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setShowPhysicalMenuModal(true)}
+                      onClick={() => {
+                        setPhysicalMenuInitialIdx(0);
+                        setShowPhysicalMenuModal(true);
+                      }}
                       className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs font-bold px-4 py-2.5 rounded-xl shadow-xs flex items-center gap-1.5 cursor-pointer"
                     >
                       <Eye className="w-4 h-4" />
-                      <span>Open Fullscreen Flipbook</span>
+                      <span>Open Flipbook ({combinedMenuGallery.length})</span>
                     </button>
                   </div>
 
                   <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                    {((restaurant.menu_pages && restaurant.menu_pages.length > 0) ? restaurant.menu_pages : galleryImages.map((g) => g.image_url)).slice(0, 4).map((imgUrl, idx) => (
+                    {combinedMenuGallery.slice(0, 8).map((card, idx) => (
                       <div
                         key={idx}
-                        onClick={() => setShowPhysicalMenuModal(true)}
-                        className="aspect-[3/4] rounded-2xl overflow-hidden border border-stone-200 cursor-pointer group relative bg-stone-100 hover:shadow-md transition-all"
+                        onClick={() => {
+                          setPhysicalMenuInitialIdx(card.modalIdx);
+                          setShowPhysicalMenuModal(true);
+                        }}
+                        className="aspect-[3/4] rounded-[16px] overflow-hidden border border-[#EAE5DD] cursor-pointer group relative bg-stone-900 hover:shadow-md transition-all"
                       >
                         <img
-                          src={imgUrl}
-                          alt={`Menu Photo ${idx + 1}`}
+                          src={card.url}
+                          alt={`${restaurant.name} ${card.label}`}
                           className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                           loading="lazy"
                         />
                         <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors flex items-center justify-center">
                           <Eye className="w-5 h-5 text-white opacity-0 group-hover:opacity-100 transition-opacity" />
                         </div>
-                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/75 to-transparent p-2 text-white text-[11px] font-bold flex items-center justify-between">
-                          <span>Page {idx + 1}</span>
-                          <span className="text-[10px] text-emerald-300 font-normal">Verified</span>
+                        <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2.5 text-white text-[11px] font-bold flex items-center justify-between">
+                          <span className="truncate">{card.label}</span>
+                          <span className="text-[10px] text-emerald-300 font-semibold shrink-0 ml-1">
+                            {card.isGenerated ? 'HD Card' : 'Photo'}
+                          </span>
                         </div>
                       </div>
                     ))}
@@ -1627,6 +1784,8 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             isOpen={showPhysicalMenuModal}
             onClose={() => setShowPhysicalMenuModal(false)}
             restaurant={restaurant}
+            generatedPages={generatedMenuPages}
+            initialPageIndex={physicalMenuInitialIdx}
           />
         )}
         {showQrModal && (
@@ -2171,11 +2330,14 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
 
         <button
           type="button"
-          onClick={() => setShowPhysicalMenuModal(true)}
+          onClick={() => {
+            setPhysicalMenuInitialIdx(0);
+            setShowPhysicalMenuModal(true);
+          }}
           className="flex-1 min-h-[46px] px-2.5 rounded-2xl bg-[#FAF8F5] hover:bg-stone-100 border border-[#E7E2DA] text-[#1C1917] font-extrabold text-xs flex items-center justify-center gap-1.5 shadow-xs cursor-pointer active:scale-95 transition-all"
         >
           <FileText className="w-4 h-4 text-emerald-600" />
-          <span>Real Menu</span>
+          <span>Menu Cards</span>
         </button>
 
         <button
