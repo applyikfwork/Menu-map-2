@@ -232,15 +232,82 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Caveat:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <style>
+      @keyframes mmPulseRing {
+        0% { transform: scale(0.88); opacity: 0.65; }
+        70% { transform: scale(1.42); opacity: 0; }
+        100% { transform: scale(1.42); opacity: 0; }
+      }
+      @keyframes mmLogoFloat {
+        0%, 100% { transform: translateY(0) scale(1); }
+        50% { transform: translateY(-5px) scale(1.03); }
+      }
+      @keyframes mmSlideBar {
+        0% { transform: translateX(-100%); }
+        50% { transform: translateX(40%); }
+        100% { transform: translateX(220%); }
+      }
+      #mm-boot-splash {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        background: radial-gradient(circle at 50% 38%, #FFF7F3 0%, #FAF8F5 62%, #F3ECE3 100%);
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        transition: opacity 0.35s cubic-bezier(0.2, 0.8, 0.2, 1), visibility 0.35s ease;
+        font-family: 'Outfit', 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+      }
+      #mm-boot-splash.mm-hidden {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+    </style>
   </head>
   <body class="bg-[#FAF8F5] text-[#1C1917] antialiased selection:bg-[#FF5A36] selection:text-white">
     <noscript>
+      <style>#mm-boot-splash { display: none !important; }</style>
       <div style="max-width: 1000px; margin: 0 auto; padding: 40px 24px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
         <h1 style="font-size: 28px; font-weight: 800; color: #1C1917;">Menu Maps – Real Menus, Cafes & Restaurant Discovery</h1>
         <p style="color: #57534E; font-size: 16px; line-height: 1.6;">Discover 770+ verified cafes and restaurants across Delhi NCR with transparent in-store pricing and 0% markup WhatsApp orders.</p>
         <p>Explore: <a href="/restaurants">Restaurants</a> • <a href="/iconic-area">Iconic Areas</a> • <a href="/collections">Collections</a> • <a href="/nearby">Best Cafes Near Me</a></p>
       </div>
     </noscript>
+
+    <!-- Instant Animated Brand Boot Splash (prevents raw SSG flash while JS hydrates) -->
+    <div id="mm-boot-splash" aria-label="Loading Menu Maps">
+      <div style="position: relative; width: 96px; height: 96px; display: flex; align-items: center; justify-content: center;">
+        <span style="position: absolute; inset: 0; border-radius: 28px; border: 2px solid rgba(216, 53, 15, 0.35); animation: mmPulseRing 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) infinite;"></span>
+        <span style="position: absolute; inset: 4px; border-radius: 24px; border: 1.5px solid rgba(255, 90, 54, 0.25); animation: mmPulseRing 1.8s cubic-bezier(0.2, 0.8, 0.2, 1) 0.45s infinite;"></span>
+        <img
+          src="/logo.webp"
+          onerror="this.onerror=null;this.src='/logo.jpg';"
+          alt="Menu Maps"
+          width="74"
+          height="74"
+          style="position: relative; width: 74px; height: 74px; border-radius: 22px; object-fit: cover; box-shadow: 0 14px 34px -8px rgba(216, 53, 15, 0.28), 0 4px 12px rgba(28, 25, 23, 0.08); animation: mmLogoFloat 2.4s ease-in-out infinite; background: #fff;"
+        />
+      </div>
+
+      <div style="margin-top: 20px; font-weight: 800; font-size: 28px; letter-spacing: -0.03em; color: #1C1917; line-height: 1;">
+        Menu<span style="color: #D8350F;">Maps</span>
+      </div>
+      <div style="margin-top: 6px; font-size: 12px; font-weight: 600; color: #6B6560; letter-spacing: 0.04em;">
+        Finding nearby cafes &amp; verified menus…
+      </div>
+
+      <div style="margin-top: 20px; width: 144px; height: 4px; border-radius: 9999px; background: #EAE5DD; overflow: hidden; position: relative;">
+        <div style="width: 48%; height: 100%; border-radius: 9999px; background: linear-gradient(90deg, #D8350F, #FF8A6B); animation: mmSlideBar 1.25s ease-in-out infinite;"></div>
+      </div>
+    </div>
+    <script>
+      setTimeout(function() {
+        var el = document.getElementById('mm-boot-splash');
+        if (el) el.classList.add('mm-hidden');
+      }, 6500);
+    </script>
     <div id="root">
       <div style="min-height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; background-color: #FAF8F5; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
         <div style="display: flex; flex-direction: column; align-items: center; gap: 16px; padding: 24px; text-align: center;">

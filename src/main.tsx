@@ -19,3 +19,16 @@ if (typeof window !== 'undefined') {
 }
 
 createRoot(document.getElementById('root')!).render(<App />);
+
+// Smoothly dismiss the brand boot splash once React has mounted
+if (typeof window !== 'undefined') {
+  const splash = document.getElementById('mm-boot-splash');
+  if (splash) {
+    requestAnimationFrame(() => {
+      splash.classList.add('mm-hidden');
+      setTimeout(() => {
+        splash.remove();
+      }, 380);
+    });
+  }
+}

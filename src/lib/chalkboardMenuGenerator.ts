@@ -385,12 +385,71 @@ function drawHandDrawnOrangeOval(
   ctx.restore();
 }
 
+function drawMenuMapsBrandStamp(
+  ctx: CanvasRenderingContext2D,
+  mmLogoImg: HTMLImageElement | null,
+  anchorX: number,
+  centerY: number,
+  options?: { align?: 'left' | 'right'; subtitle?: string }
+) {
+  const align = options?.align ?? 'left';
+  const subtitle = options?.subtitle ?? '0% MARKUP · MENUMAPS.IN';
+  const pillW = 248;
+  const pillH = 54;
+  const pillX = align === 'right' ? anchorX - pillW : anchorX;
+  const pillY = centerY - pillH / 2;
+
+  ctx.save();
+  roundRect(ctx, pillX, pillY, pillW, pillH, 16);
+  ctx.fillStyle = 'rgba(255, 255, 255, 0.06)';
+  ctx.fill();
+  ctx.strokeStyle = 'rgba(234, 106, 42, 0.42)';
+  ctx.lineWidth = 1.5;
+  ctx.stroke();
+
+  // Logo icon tile inside pill
+  const iconSize = 36;
+  const iconX = pillX + 10;
+  const iconY = centerY - iconSize / 2;
+  ctx.save();
+  roundRect(ctx, iconX, iconY, iconSize, iconSize, 10);
+  ctx.fillStyle = '#FFFFFF';
+  ctx.fill();
+  ctx.clip();
+  if (mmLogoImg) {
+    ctx.drawImage(mmLogoImg, iconX + 2, iconY + 2, iconSize - 4, iconSize - 4);
+  } else {
+    ctx.fillStyle = CHALK_ACCENT;
+    ctx.beginPath();
+    ctx.arc(iconX + iconSize / 2, iconY + iconSize / 2, 9, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.restore();
+
+  // Wordmark: "Menu" (cream) + "Maps" (orange) + crisp caption
+  const textX = iconX + iconSize + 11;
+  ctx.textAlign = 'left';
+  ctx.textBaseline = 'middle';
+  ctx.font = "800 17px 'Plus Jakarta Sans', sans-serif";
+  const menuW = ctx.measureText('Menu').width;
+  ctx.fillStyle = CHALK_CREAM;
+  ctx.fillText('Menu', textX, centerY - 8);
+  ctx.fillStyle = CHALK_ACCENT;
+  ctx.fillText('Maps', textX + menuW + 1, centerY - 8);
+
+  ctx.font = "600 10.5px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillStyle = CHALK_MUTED;
+  ctx.fillText(subtitle, textX, centerY + 11);
+  ctx.restore();
+}
+
 // ----------------------------------------------------------------------------
 // 1. RENDER COVER SHEET (Matches Reference Image 1)
 // ----------------------------------------------------------------------------
 async function renderCoverSheet(
   restaurant: Restaurant,
   menuItems: MenuItem[],
+  mmLogoImg: HTMLImageElement | null,
   activeAnnouncement?: RestaurantAnnouncement | null
 ): Promise<string> {
   const canvas = document.createElement('canvas');
@@ -647,7 +706,7 @@ async function renderCoverSheet(
   ctx.fillText(` · ${cuisinesText}`, SHEET_W / 2 - 80, ratingY);
   ctx.restore();
 
-  // 5. Bottom Orange Rule + Contact + Mini Scannable QR Code
+  // 5. Bottom Orange Rule + Contact + Menu Maps Brand Stamp + Mini QR Code
   drawOrangeChalkRule(ctx, 84, SHEET_W - 84, 1246, 3.5);
 
   ctx.save();
@@ -656,11 +715,17 @@ async function renderCoverSheet(
   ctx.font = "600 20px 'Plus Jakarta Sans', sans-serif";
   ctx.fillStyle = CHALK_CREAM;
   const phoneDisplay = restaurant.phone || restaurant.whatsapp_number || 'Direct Counter';
-  ctx.fillText(`Call: ${phoneDisplay}`, 96, 1315);
+  ctx.fillText(`Call: ${phoneDisplay}`, 96, 1304, 480);
 
   ctx.fillStyle = CHALK_ACCENT;
-  ctx.fillText(`menumaps.in/${restaurant.slug}`, 96, 1352);
+  ctx.fillText(`menumaps.in/${restaurant.slug}`, 96, 1342, 480);
   ctx.restore();
+
+  // Official Menu Maps Brand Stamp beside QR
+  drawMenuMapsBrandStamp(ctx, mmLogoImg, SHEET_W - 210, 1323, {
+    align: 'right',
+    subtitle: 'VERIFIED · 0% MARKUP',
+  });
 
   // Mini QR Code on Bottom Right
   try {
@@ -756,7 +821,8 @@ async function renderMenuSheet(
   blocks: CategoryBlock[],
   allItems: MenuItem[],
   pageIndex: number,
-  totalSheets: number
+  totalSheets: number,
+  mmLogoImg: HTMLImageElement | null
 ): Promise<string> {
   const canvas = document.createElement('canvas');
   canvas.width = SHEET_W;
@@ -792,19 +858,25 @@ async function renderMenuSheet(
   ctx.fillText(totalSheets > 1 ? `Page ${pageIndex + 1}` : 'Counter Menu', 0, 0);
   ctx.restore();
 
-  // Right Cafe Watermark Chip
+  // Right Cafe Watermark + Menu Maps Brand Stamp
   ctx.textAlign = 'right';
   ctx.font = "700 20px 'Plus Jakarta Sans', sans-serif";
   ctx.fillStyle = CHALK_CREAM;
-  ctx.fillText(restaurant.name.toUpperCase(), SHEET_W - 72, 92);
-  ctx.font = "500 16px 'Plus Jakarta Sans', sans-serif";
+  ctx.fillText(restaurant.name.toUpperCase(), SHEET_W - 72, 78, 520);
+  ctx.font = "500 15px 'Plus Jakarta Sans', sans-serif";
   ctx.fillStyle = CHALK_MUTED;
   ctx.fillText(
-    `${restaurant.city_area || restaurant.city} · 0% App Markup`,
+    `${restaurant.city_area || restaurant.city} · Counter Menu`,
     SHEET_W - 72,
-    122
+    106,
+    520
   );
   ctx.restore();
+
+  drawMenuMapsBrandStamp(ctx, mmLogoImg, SHEET_W - 72, 158, {
+    align: 'right',
+    subtitle: '0% MARKUP · MENUMAPS.IN',
+  });
 
   const totalItemsOnPage = blocks.reduce((acc, b) => acc + b.items.length, 0);
 
@@ -1095,7 +1167,16 @@ export async function generateRestaurantMenuImages({
     }
   }
 
-  const coverUrl = await renderCoverSheet(restaurant, menuItems, activeAnnouncement);
+  const mmLogoImg =
+    (await loadCorsSafeImage('/menumaps-qr-logo.png')) ||
+    (await loadCorsSafeImage('/logo.jpg'));
+
+  const coverUrl = await renderCoverSheet(
+    restaurant,
+    menuItems,
+    mmLogoImg,
+    activeAnnouncement
+  );
   const paginatedBlocks = buildCategoryPages(categories, menuItems);
 
   const sheetUrls: string[] = [];
@@ -1105,7 +1186,8 @@ export async function generateRestaurantMenuImages({
       paginatedBlocks[i],
       menuItems,
       i,
-      paginatedBlocks.length
+      paginatedBlocks.length,
+      mmLogoImg
     );
     if (sheetUrl) sheetUrls.push(sheetUrl);
   }
