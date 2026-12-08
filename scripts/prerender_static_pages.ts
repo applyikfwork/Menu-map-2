@@ -822,6 +822,20 @@ export async function runPrerender() {
     `<div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 20px;">${topCafesHtml}</div>`
   );
 
+  // 1b. /dishes
+  prerenderCorePage(
+    'dishes',
+    'Dish Radar — Explore 6,800+ Counter-Priced Dishes in Delhi NCR | Menu Maps',
+    'Browse 6,800+ verified dishes across 770+ Delhi NCR cafes & restaurants with real counter prices and 0% delivery markup.',
+    'Dish Craving Radar & Counter Prices',
+    `<p style="font-size: 15px; color: #57534E;">Compare authentic in-store dish prices across Delhi NCR cafes with 0% aggregator commission.</p>
+     <div style="margin-top: 20px; display: flex; gap: 12px; flex-wrap: wrap;">
+       <a href="/best/momos" style="background: #1C1917; color: #FFF; padding: 10px 20px; border-radius: 12px; text-decoration: none; font-weight: 700;">Best Momos</a>
+       <a href="/best/cold-coffee" style="background: #FF5A36; color: #FFF; padding: 10px 20px; border-radius: 12px; text-decoration: none; font-weight: 700;">Best Cold Coffee</a>
+       <a href="/best/chole-bhature" style="background: #0F766E; color: #FFF; padding: 10px 20px; border-radius: 12px; text-decoration: none; font-weight: 700;">Best Chole Bhature</a>
+     </div>`
+  );
+
   // 2. /search
   prerenderCorePage(
     'search',
