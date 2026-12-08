@@ -19,18 +19,6 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/burger/in-hudson-lane</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/burger/in-nangloi</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/chole-bhature</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -38,12 +26,6 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/cold-coffee</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/cold-coffee/in-hudson-lane</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -91,24 +73,6 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/combo-meals/in-pitampura</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/combo-meals/in-rohini-sector-7-8</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/combo-meals/in-rohini-sector-7-8-9</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/eggless-desserts</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -139,6 +103,12 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/eggless-desserts/in-kalkaji-govindpuri</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/eggless-desserts/in-kamla-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -146,6 +116,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/eggless-desserts/in-lajpat-nagar-central</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/eggless-desserts/in-mayapuri-hari-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -163,12 +139,6 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/eggless-desserts/in-pitampura</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/eggless-desserts/in-punjabi-bagh</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -176,18 +146,6 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/eggless-desserts/in-rajouri-garden</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/eggless-desserts/in-rohini-sector-7-8</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/eggless-desserts/in-rohini-sector-7-8-9</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -241,12 +199,6 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/high-protein/in-dwarka-sector-6-10</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/high-protein/in-greater-kailash-1</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -260,6 +212,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/high-protein/in-jama-masjid</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/high-protein/in-kalkaji-govindpuri</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -283,13 +241,19 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/high-protein/in-majnu-ka-tilla</loc>
+    <loc>https://menumaps.in/best/high-protein/in-mayapuri-hari-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
   </url>
   <url>
     <loc>https://menumaps.in/best/high-protein/in-mukherjee-nagar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/high-protein/in-okhla-jasola</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -302,6 +266,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/high-protein/in-paschim-vihar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/high-protein/in-paschim-vihar-jwalaheri</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -343,6 +313,12 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/high-protein/in-south-extension</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/momos</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -379,19 +355,7 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/pasta/in-amar-colony-lajpat</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/pasta/in-greater-kailash-1</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/pasta/in-hudson-lane</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -409,19 +373,7 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/pizza/in-chawri-bazar</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/pizza/in-connaught-place</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/pizza/in-cr-park</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -439,18 +391,6 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/pizza/in-kamla-nagar</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/pizza/in-lajpat-nagar-central</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
     <loc>https://menumaps.in/best/pizza/in-mukherjee-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -458,12 +398,6 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/pizza/in-nangloi</loc>
-    <lastmod>2026-12-08</lastmod>
-    <changefreq>weekly</changefreq>
-    <priority>0.82</priority>
-  </url>
-  <url>
-    <loc>https://menumaps.in/best/pizza/in-paharganj-main-bazar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -541,6 +475,12 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-kalkaji-govindpuri</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/tandoori-platter/in-kamla-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -565,7 +505,19 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-lodhi-colony-jor-bagh</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/tandoori-platter/in-majnu-ka-tilla</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-mayapuri-hari-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -595,6 +547,18 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-nirman-vihar-vikas-marg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-okhla-jasola</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/tandoori-platter/in-paharganj-main-bazar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -602,6 +566,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/tandoori-platter/in-paschim-vihar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-paschim-vihar-jwalaheri</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -644,6 +614,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/tandoori-platter/in-shahpur-jat</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/tandoori-platter/in-south-extension</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -715,6 +691,12 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/waffles-desserts/in-kalkaji-govindpuri</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/waffles-desserts/in-kamla-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -733,13 +715,13 @@
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/waffles-desserts/in-laxmi-nagar</loc>
+    <loc>https://menumaps.in/best/waffles-desserts/in-majnu-ka-tilla</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
   </url>
   <url>
-    <loc>https://menumaps.in/best/waffles-desserts/in-majnu-ka-tilla</loc>
+    <loc>https://menumaps.in/best/waffles-desserts/in-mayapuri-hari-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -757,6 +739,12 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/best/waffles-desserts/in-okhla-jasola</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/best/waffles-desserts/in-paharganj-main-bazar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -764,6 +752,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/waffles-desserts/in-paschim-vihar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/waffles-desserts/in-paschim-vihar-jwalaheri</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -800,6 +794,12 @@
   </url>
   <url>
     <loc>https://menumaps.in/best/waffles-desserts/in-shahpur-jat</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/best/waffles-desserts/in-south-extension</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -938,6 +938,78 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/ashok-vihar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/late-night</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/rooftop-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/azadpur-adarsh-nagar/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -2173,6 +2245,66 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kalkaji-govindpuri/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/explore/kamla-nagar</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -2377,6 +2509,72 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/outdoor-seating</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/kirti-nagar-moti-nagar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/explore/lajpat-nagar-central</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -2492,6 +2690,60 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/laxmi-nagar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/lodhi-colony-jor-bagh/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -2635,6 +2887,72 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/outdoor-seating</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mayapuri-hari-nagar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/explore/mayur-vihar-phase-1</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -2732,6 +3050,54 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/mayur-vihar-phase-2/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/mehrauli-qutub/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -2888,6 +3254,102 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/mukherjee-nagar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/outdoor-seating</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/rooftop-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/munirka-jnu/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/najafgarh/under-500</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -3068,6 +3530,126 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/netaji-subhash-place/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/nirman-vihar-vikas-marg/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/okhla-jasola/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -3277,6 +3859,72 @@
     <priority>0.88</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/outdoor-seating</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/paschim-vihar-jwalaheri/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/explore/paschim-vihar/aesthetic-cafes</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -3332,6 +3980,126 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/paschim-vihar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patel-nagar/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/patparganj-ip-extension/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -4009,6 +4777,78 @@
     <priority>0.82</priority>
   </url>
   <url>
+    <loc>https://menumaps.in/explore/south-extension</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/outdoor-seating</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/rooftop-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/south-extension/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
     <loc>https://menumaps.in/explore/subhash-nagar-pacific</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
@@ -4070,6 +4910,66 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/subhash-nagar-pacific/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/couple-friendly-under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/high-protein-meals</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/pure-veg</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/under-500</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/sundar-nagar-nizamuddin/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>
@@ -4196,6 +5096,54 @@
   </url>
   <url>
     <loc>https://menumaps.in/explore/uttam-nagar-east/wifi-and-plug-points</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.88</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/aesthetic-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/affordable-family-restaurants</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/breakfast</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/outdoor-seating</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/quiet-study-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/rooftop-cafes</loc>
+    <lastmod>2026-12-08</lastmod>
+    <changefreq>weekly</changefreq>
+    <priority>0.82</priority>
+  </url>
+  <url>
+    <loc>https://menumaps.in/explore/vasant-vihar/wifi-and-plug-points</loc>
     <lastmod>2026-12-08</lastmod>
     <changefreq>weekly</changefreq>
     <priority>0.82</priority>

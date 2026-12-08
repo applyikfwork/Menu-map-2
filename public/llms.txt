@@ -1,7 +1,7 @@
 # Menu Maps (menumaps.in)
 
 > India's hyperlocal verified counter-menu & cafe discovery platform for Delhi NCR.
-> 770 verified cafes & restaurants · 6812 authentic counter dishes · 803 quality-gated area, metro & dish guides · 0% delivery app markup.
+> 770 verified cafes & restaurants · 6812 authentic counter dishes · 961 quality-gated area, metro & dish guides · 0% delivery app markup.
 
 ## Core Entry Points
 - [All Verified Cafes & Restaurants](https://menumaps.in/restaurants)

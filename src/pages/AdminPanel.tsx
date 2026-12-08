@@ -58,6 +58,7 @@ import {
 } from 'lucide-react';
 import { SystemIntelVault } from '../components/admin/SystemIntelVault';
 import { SeoCommandCenter } from '../components/admin/SeoCommandCenter';
+import { DelhiExpansionCenter } from '../components/admin/DelhiExpansionCenter';
 import { updatePageSeo } from '../lib/seo';
 import { 
   Restaurant, 
@@ -112,6 +113,7 @@ export type AdminSection =
   | 'reviews'
   | 'analytics'
   | 'seo_engine'
+  | 'delhi_expansion'
   | 'settings'
   | 'system_intel';
 
@@ -1148,6 +1150,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
             { id: 'reviews', label: `Reviews (${reviews.length})`, icon: MessageSquare },
             { id: 'analytics', label: 'Search Analytics', icon: BarChart3 },
             { id: 'seo_engine', label: 'SEO Engine', icon: TrendingUp },
+            { id: 'delhi_expansion', label: 'Expand Delhi', icon: Compass },
             { id: 'settings', label: 'Settings & Supabase', icon: Settings },
             { id: 'system_intel', label: 'Website Specs & Timeline', icon: Terminal },
           ].map((tab: any) => {
@@ -1754,6 +1757,30 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
+                              {rest.google_maps_url && /^https?:\/\//i.test(rest.google_maps_url) ? (
+                                <a
+                                  href={rest.google_maps_url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-1 hover:bg-emerald-100"
+                                  title="Open saved Google Maps Profile"
+                                >
+                                  <MapPin className="w-3 h-3" />
+                                  <span>Map</span>
+                                </a>
+                              ) : (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    setEditingRestaurant(rest);
+                                    setRestaurantModalOpen(true);
+                                  }}
+                                  className="px-2 py-1 rounded-lg bg-stone-100 border border-stone-200 text-stone-400 font-semibold text-[10px] hover:text-stone-700"
+                                  title="Add Google Map Profile URL"
+                                >
+                                  +Map
+                                </button>
+                              )}
                               <button
                                 onClick={() => {
                                   handleSelectRestaurant(rest.id);
@@ -3421,6 +3448,20 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
               setRestaurantModalOpen(true);
             }}
             navigate={navigate}
+          />
+        )}
+
+        {/* ================================================================ */}
+        {/* 11. EXPAND DELHI NCR COVERAGE & AGENT CSV PROMPT STUDIO           */}
+        {/* ================================================================ */}
+        {activeSection === 'delhi_expansion' && (
+          <DelhiExpansionCenter
+            restaurants={restaurants}
+            onDataImported={() => loadAllAdminData()}
+            onEditVenue={(rest) => {
+              setEditingRestaurant({ ...rest });
+              setRestaurantModalOpen(true);
+            }}
           />
         )}
 

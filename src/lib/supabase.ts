@@ -15,6 +15,7 @@ import {
   ClaimStatus,
   DietaryTag,
   DietaryOption,
+  MealType,
   PriceRange,
   AreaGuideMetadata,
   FamousDishSpotlight,
@@ -1414,17 +1415,124 @@ export const api = {
     const famousFor = params.famousForSummary || `Celebrated for iconic comfort food, quick bites, signature thalis, shakes and bustling evening addas.`;
     const coverImage = params.coverImageUrl || 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1000&auto=format&fit=crop&q=80';
 
-    // Parse raw cafes input
+    // Parse raw cafes input (supports RFC-4180 CSV with full columns, JSON, or Pipe/Plain text)
+    interface ParsedDishEntry {
+      name: string;
+      price: number;
+    }
+
     interface ParsedCafe {
       name: string;
+      shortDescription?: string;
+      longDescription?: string;
       specialDish?: string;
       dishPrice?: number;
+      signatureDishes?: ParsedDishEntry[];
       costForTwo?: number;
       address?: string;
+      addressLine2?: string;
+      landmark?: string;
+      cityArea?: string;
+      pincode?: string;
+      latitude?: number;
+      longitude?: number;
+      phone?: string;
+      whatsappNumber?: string;
+      websiteUrl?: string;
+      socialInstagram?: string;
+      googleMapsUrl?: string;
+      googleMapsPlaceId?: string;
+      metroStation?: string;
+      metroGate?: string;
+      wifiAvailable?: boolean;
+      plugPointsAvailable?: boolean;
       cuisine?: string;
+      mealTypes?: string[];
+      dietaryOptions?: DietaryOption[];
+      facilities?: string[];
+      openTime?: string;
+      closeTime?: string;
       rating?: number;
       isVeg?: boolean;
+      coverImageUrl?: string;
     }
+
+    const parseCsvMatrix = (text: string): string[][] => {
+      const rows: string[][] = [];
+      let row: string[] = [];
+      let field = '';
+      let inQuotes = false;
+      for (let idx = 0; idx < text.length; idx++) {
+        const ch = text[idx];
+        const next = text[idx + 1];
+        if (inQuotes) {
+          if (ch === '"' && next === '"') {
+            field += '"';
+            idx++;
+          } else if (ch === '"') {
+            inQuotes = false;
+          } else {
+            field += ch;
+          }
+        } else {
+          if (ch === '"') {
+            inQuotes = true;
+          } else if (ch === ',') {
+            row.push(field.trim());
+            field = '';
+          } else if (ch === '\r' && next === '\n') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+            idx++;
+          } else if (ch === '\n' || ch === '\r') {
+            row.push(field.trim());
+            rows.push(row);
+            row = [];
+            field = '';
+          } else {
+            field += ch;
+          }
+        }
+      }
+      if (field.length > 0 || row.length > 0) {
+        row.push(field.trim());
+        rows.push(row);
+      }
+      return rows.filter((r) => r.some((cell) => cell.length > 0));
+    };
+
+    const parseSignatureDishesStr = (rawDishes: string, fallbackCost: number): ParsedDishEntry[] => {
+      if (!rawDishes) return [];
+      return rawDishes
+        .split(/[;|]/)
+        .map((chunk) => chunk.trim())
+        .filter(Boolean)
+        .map((chunk) => {
+          const m = chunk.match(/^(.*?)\s*(?::|-|\(|@)\s*(?:₹|rs\.?|inr)?\s*(\d+)/i);
+          if (m && m[1]?.trim()) {
+            return {
+              name: m[1].replace(/[()]/g, '').trim(),
+              price: parseInt(m[2], 10) || Math.round(fallbackCost * 0.35),
+            };
+          }
+          return {
+            name: chunk.replace(/[()]/g, '').trim(),
+            price: Math.round(fallbackCost * 0.35),
+          };
+        })
+        .filter((d) => d.name.length > 1);
+    };
+
+    const parseBool = (val?: string | boolean): boolean | undefined => {
+      if (typeof val === 'boolean') return val;
+      if (!val) return undefined;
+      const v = String(val).trim().toLowerCase();
+      if (['true', 'yes', '1', 'y', 'available'].includes(v)) return true;
+      if (['false', 'no', '0', 'n'].includes(v)) return false;
+      return undefined;
+    };
 
     const parsedCafes: ParsedCafe[] = [];
     const raw = (params.rawCafesData || '').trim();
@@ -1437,31 +1545,161 @@ export const api = {
         if (Array.isArray(jsonArr) && jsonArr.length > 0) {
           for (const item of jsonArr) {
             if (item && (item.name || item.restaurant_name)) {
-              const cafeName = (item.name || item.restaurant_name).trim();
-              const specialDish = item.special_dish || item.famous_dish || item.signature_dish || item.dish || 'Signature House Special';
+              const cafeName = String(item.name || item.restaurant_name).trim();
+              const itemCost = Number(item.cost_for_two || item.average_cost_for_two) || costForTwo;
+              const sigDishes = Array.isArray(item.signature_dishes)
+                ? item.signature_dishes
+                : typeof item.signature_dishes === 'string'
+                ? parseSignatureDishesStr(item.signature_dishes, itemCost)
+                : [];
+              const specialDish =
+                sigDishes[0]?.name ||
+                item.special_dish ||
+                item.famous_dish ||
+                item.signature_dish ||
+                item.dish ||
+                'Signature House Special';
               parsedCafes.push({
                 name: cafeName,
+                shortDescription: item.short_description,
+                longDescription: item.long_description,
                 specialDish,
-                dishPrice: Number(item.dish_price || item.price) || Math.round(costForTwo * 0.35),
-                costForTwo: Number(item.cost_for_two || item.average_cost_for_two) || costForTwo,
-                address: item.address || item.landmark || `${areaName}, Delhi NCR`,
-                cuisine: item.cuisine || (Array.isArray(item.cuisine_types) ? item.cuisine_types.join(', ') : 'Cafe, Fast Food, North Indian'),
+                dishPrice: sigDishes[0]?.price || Number(item.dish_price || item.price) || Math.round(itemCost * 0.35),
+                signatureDishes: sigDishes,
+                costForTwo: itemCost,
+                address: item.address_line1 || item.address || item.landmark || `${areaName}, Delhi NCR`,
+                landmark: item.landmark,
+                cityArea: item.city_area || areaName,
+                pincode: item.pincode ? String(item.pincode) : undefined,
+                latitude: item.latitude ? Number(item.latitude) : undefined,
+                longitude: item.longitude ? Number(item.longitude) : undefined,
+                phone: item.phone ? String(item.phone) : undefined,
+                whatsappNumber: item.whatsapp_number ? String(item.whatsapp_number) : undefined,
+                websiteUrl: item.website_url,
+                socialInstagram: item.social_instagram,
+                googleMapsUrl: item.google_maps_url || item.maps_url || item.google_map_profile,
+                googleMapsPlaceId: item.google_maps_place_id,
+                metroStation: item.metro_station,
+                metroGate: item.metro_gate,
+                wifiAvailable: parseBool(item.wifi_available),
+                plugPointsAvailable: parseBool(item.plug_points_available),
+                cuisine: item.cuisine || (Array.isArray(item.cuisine_types) ? item.cuisine_types.join(', ') : undefined),
                 rating: Number(item.rating || item.rating_avg) || 4.2,
-                isVeg: Boolean(item.is_veg ?? item.pure_veg ?? (item.dietary ? item.dietary.toLowerCase().includes('veg') : true)),
+                isVeg: parseBool(item.is_veg ?? item.pure_veg) ?? true,
+                coverImageUrl: item.cover_image_url,
               });
             }
           }
         }
-      } catch (e) {
-        // Fall back to line-by-line parsing
+      } catch {
+        // Fall back to CSV / line-by-line parsing
       }
     }
 
-    // 2. Line-by-line parsing for Plain Text, CSV, TSV, Pipe, or Hyphen separated
+    // 2. Try Header-Mapped RFC-4180 CSV parsing
+    if (parsedCafes.length === 0) {
+      const csvRows = parseCsvMatrix(raw);
+      const firstRow = csvRows[0] || [];
+      const normalizedHeaders = firstRow.map((h) => h.toLowerCase().replace(/[\s-]+/g, '_'));
+      const hasStructuredCsvHeader =
+        firstRow.length >= 4 &&
+        (normalizedHeaders.includes('name') || normalizedHeaders.includes('restaurant_name') || normalizedHeaders.includes('cafe_name')) &&
+        (normalizedHeaders.includes('google_maps_url') ||
+          normalizedHeaders.includes('address_line1') ||
+          normalizedHeaders.includes('address') ||
+          normalizedHeaders.includes('average_cost_for_two') ||
+          normalizedHeaders.includes('signature_dishes'));
+
+      if (hasStructuredCsvHeader) {
+        const colIdx = (aliases: string[]): number =>
+          normalizedHeaders.findIndex((h) => aliases.includes(h));
+
+        const getVal = (row: string[], aliases: string[]): string => {
+          const i = colIdx(aliases);
+          return i >= 0 && row[i] !== undefined ? row[i].trim() : '';
+        };
+
+        for (let rIdx = 1; rIdx < csvRows.length; rIdx++) {
+          const row = csvRows[rIdx];
+          const cafeName = getVal(row, ['name', 'restaurant_name', 'cafe_name']);
+          if (!cafeName) continue;
+
+          const rowCost = parseInt(getVal(row, ['average_cost_for_two', 'cost_for_two', 'cost']).replace(/[^\d]/g, ''), 10) || costForTwo;
+          const sigRaw = getVal(row, ['signature_dishes', 'dishes', 'must_try_dishes', 'menu_items']);
+          const sigDishes = parseSignatureDishesStr(sigRaw, rowCost);
+          const specialDish =
+            sigDishes[0]?.name || getVal(row, ['special_dish', 'famous_dish', 'signature_dish']) || 'Signature House Special';
+          const priceNum =
+            sigDishes[0]?.price ||
+            parseInt(getVal(row, ['dish_price', 'price']).replace(/[^\d]/g, ''), 10) ||
+            Math.round(rowCost * 0.35);
+
+          const rawDiet = getVal(row, ['dietary_options', 'dietary', 'diet']);
+          const parsedDiet: DietaryOption[] = [];
+          if (/pure\s*veg/i.test(rawDiet)) parsedDiet.push('Pure Veg');
+          if (/vegan/i.test(rawDiet)) parsedDiet.push('Vegan Options');
+          if (/jain/i.test(rawDiet)) parsedDiet.push('Jain Friendly');
+          if (/halal/i.test(rawDiet)) parsedDiet.push('Halal');
+          if (/gluten/i.test(rawDiet)) parsedDiet.push('Gluten-Free Options');
+
+          const rawFac = getVal(row, ['facilities', 'amenities']);
+          const parsedFac = rawFac
+            ? rawFac.split(/[;|/]/).map((s) => s.trim()).filter(Boolean)
+            : [];
+
+          const rawMeals = getVal(row, ['meal_types', 'meals']);
+          const parsedMeals = rawMeals
+            ? rawMeals.split(/[;|/]/).map((s) => s.trim()).filter(Boolean)
+            : [];
+
+          const gMapsUrl = getVal(row, ['google_maps_url', 'google_map_profile', 'maps_url', 'map_profile_url']);
+          const safeGMapsUrl = /^https?:\/\//i.test(gMapsUrl) ? gMapsUrl : '';
+          const latVal = parseFloat(getVal(row, ['latitude', 'lat']));
+          const lngVal = parseFloat(getVal(row, ['longitude', 'lng', 'lon']));
+
+          parsedCafes.push({
+            name: cafeName,
+            shortDescription: getVal(row, ['short_description', 'description', 'summary']),
+            longDescription: getVal(row, ['long_description', 'about']),
+            specialDish,
+            dishPrice: priceNum,
+            signatureDishes: sigDishes,
+            costForTwo: rowCost,
+            address: getVal(row, ['address_line1', 'address', 'street_address']) || `${areaName}, Delhi NCR`,
+            addressLine2: getVal(row, ['address_line2']),
+            landmark: getVal(row, ['landmark', 'nearby_landmark']),
+            cityArea: getVal(row, ['city_area', 'locality', 'area']) || areaName,
+            pincode: getVal(row, ['pincode', 'postal_code', 'zip']),
+            latitude: Number.isFinite(latVal) ? latVal : undefined,
+            longitude: Number.isFinite(lngVal) ? lngVal : undefined,
+            phone: getVal(row, ['phone', 'contact_number']),
+            whatsappNumber: getVal(row, ['whatsapp_number', 'whatsapp']),
+            websiteUrl: getVal(row, ['website_url', 'website']),
+            socialInstagram: getVal(row, ['social_instagram', 'instagram']),
+            googleMapsUrl: safeGMapsUrl,
+            googleMapsPlaceId: getVal(row, ['google_maps_place_id', 'place_id']),
+            metroStation: getVal(row, ['metro_station', 'nearest_metro']),
+            metroGate: getVal(row, ['metro_gate']),
+            wifiAvailable: parseBool(getVal(row, ['wifi_available', 'wifi'])),
+            plugPointsAvailable: parseBool(getVal(row, ['plug_points_available', 'plug_points', 'power_sockets'])),
+            cuisine: getVal(row, ['cuisine_types', 'cuisines', 'cuisine']),
+            mealTypes: parsedMeals,
+            dietaryOptions: parsedDiet,
+            facilities: parsedFac,
+            openTime: getVal(row, ['open_time', 'opens_at']),
+            closeTime: getVal(row, ['close_time', 'closes_at']),
+            rating: parseFloat(getVal(row, ['rating_avg', 'rating'])) || undefined,
+            isVeg: /pure\s*veg|\bveg\b/i.test(rawDiet) && !/non/i.test(rawDiet),
+            coverImageUrl: getVal(row, ['cover_image_url', 'image_url']),
+          });
+        }
+      }
+    }
+
+    // 3. Fallback Line-by-line parsing for Plain Text, Simple CSV, TSV, Pipe, or Hyphen separated
     if (parsedCafes.length === 0) {
       const lines = raw.split(/\r?\n/).map((l) => l.trim()).filter((l) => l.length > 0);
       for (const line of lines) {
-        // Skip header lines like "Name, Signature Dish, Price, Address"
         if (/^(name|cafe name|restaurant|title)[\s,\|\t]/i.test(line)) {
           continue;
         }
@@ -1489,7 +1727,6 @@ export const api = {
             });
           }
         } else {
-          // Plain line format: "1. Cafe Name" or "Cafe Name"
           const cleanName = line.replace(/^\d+[\.\)]\s*/, '').trim();
           if (cleanName.length > 1) {
             parsedCafes.push({
@@ -1567,61 +1804,135 @@ export const api = {
     const supabase = getSupabaseClient();
     const existingRests = loadTable<Restaurant>('restaurants');
 
+    const existingSeed = getMasterSeedData().restaurants;
+    const allKnownRests = [...existingRests, ...existingSeed];
+
     for (let i = 0; i < parsedCafes.length; i++) {
       const c = parsedCafes[i];
-      // Distribute coordinates in a realistic radius around the area center (~100m to 800m)
-      const angle = (i * 2.39996) % (2 * Math.PI); // golden angle distribution
+      const angle = (i * 2.39996) % (2 * Math.PI);
       const radius = 0.0012 + ((i % 10) * 0.00045);
-      const cafeLat = Number((lat + Math.sin(angle) * radius).toFixed(6));
-      const cafeLng = Number((lng + Math.cos(angle) * radius).toFixed(6));
+      const cafeLat = c.latitude || Number((lat + Math.sin(angle) * radius).toFixed(6));
+      const cafeLng = c.longitude || Number((lng + Math.cos(angle) * radius).toFixed(6));
       const cafeCost = c.costForTwo || costForTwo;
       const priceRange: PriceRange = cafeCost <= 350 ? '₹' : cafeCost <= 700 ? '₹₹' : '₹₹₹';
-      const dishName = c.specialDish || 'House Signature Special';
-      const dishPrice = c.dishPrice || Math.round(cafeCost * 0.35);
+      const dishName = c.specialDish || c.signatureDishes?.[0]?.name || 'House Signature Special';
+      const dishPrice = c.dishPrice || c.signatureDishes?.[0]?.price || Math.round(cafeCost * 0.35);
 
-      // Intelligent cuisine inference
-      const lowerName = `${c.name} ${dishName}`.toLowerCase();
-      let cuisines = ['Cafe', 'Fast Food', 'Street Food'];
+      const lowerName = `${c.name} ${dishName} ${c.cuisine || ''}`.toLowerCase();
+      let cuisines = c.cuisine
+        ? c.cuisine.split(/[;|/]/).map((s) => s.trim()).filter(Boolean)
+        : ['Cafe', 'Fast Food', 'Street Food'];
       let isVeg = c.isVeg ?? true;
 
-      if (/bikaner|haldiram|sweets|bhog|shakahari|thali|dosa|idli|chole|bhature|paneer/i.test(lowerName)) {
-        cuisines = ['North Indian', 'Pure Vegetarian', 'Street Food'];
-        isVeg = true;
-      } else if (/momo|tibetan|dimsum|noodle|chinese|wok/i.test(lowerName)) {
-        cuisines = ['Tibetan', 'Chinese', 'Fast Food', 'Cafe'];
-      } else if (/pizza|pasta|italian|woodbox|crust/i.test(lowerName)) {
-        cuisines = ['Italian', 'Continental', 'Cafe', 'Pizza'];
-      } else if (/burger|fries|sandwich|shake|waffle|brew/i.test(lowerName)) {
-        cuisines = ['Cafe', 'Burgers', 'Beverages', 'Desserts'];
+      if (!c.cuisine) {
+        if (/bikaner|haldiram|sweets|bhog|shakahari|thali|dosa|idli|chole|bhature|paneer/i.test(lowerName)) {
+          cuisines = ['North Indian', 'Pure Vegetarian', 'Street Food'];
+          isVeg = true;
+        } else if (/momo|tibetan|dimsum|noodle|chinese|wok/i.test(lowerName)) {
+          cuisines = ['Tibetan', 'Chinese', 'Fast Food', 'Cafe'];
+        } else if (/pizza|pasta|italian|woodbox|crust/i.test(lowerName)) {
+          cuisines = ['Italian', 'Continental', 'Cafe', 'Pizza'];
+        } else if (/burger|fries|sandwich|shake|waffle|brew/i.test(lowerName)) {
+          cuisines = ['Cafe', 'Burgers', 'Beverages', 'Desserts'];
+        }
       }
 
-      // Check if already in DB
-      let rest = existingRests.find(
+      let rest = allKnownRests.find(
         (r) =>
           r.name.toLowerCase() === c.name.toLowerCase() &&
-          (r.city.toLowerCase().includes(areaName.toLowerCase()) ||
+          ((r.city_area || '').toLowerCase().includes(areaName.toLowerCase()) ||
+            r.city.toLowerCase().includes(areaName.toLowerCase()) ||
             (r.address_line1 && r.address_line1.toLowerCase().includes(areaName.toLowerCase())))
       );
 
+      if (rest && c.googleMapsUrl && !rest.google_maps_url) {
+        // Enrich existing restaurant with newly supplied Google Map Profile
+        const updated = await this.updateRestaurant(rest.id, {
+          google_maps_url: c.googleMapsUrl,
+          google_maps_place_id: c.googleMapsPlaceId || rest.google_maps_place_id,
+          map_profile_done: true,
+        });
+        if (updated) rest = updated;
+      }
+
       if (!rest) {
+        const openingSchedule =
+          c.openTime || c.closeTime
+            ? ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'].reduce(
+                (acc, day) => {
+                  acc[day] = {
+                    open: c.openTime || '11:00 AM',
+                    close: c.closeTime || '11:00 PM',
+                    is_closed: false,
+                  };
+                  return acc;
+                },
+                {} as Record<string, { open: string; close: string; is_closed: boolean }>
+              )
+            : undefined;
+
+        const baseSlug = slugify(`${c.name}-${c.cityArea || areaName}`);
+        const uniqueSlug = allKnownRests.some((r) => r.slug === baseSlug)
+          ? `${baseSlug}-${Math.floor(100 + Math.random() * 900)}`
+          : baseSlug;
+
+        const knownDishesList =
+          c.signatureDishes && c.signatureDishes.length > 0
+            ? c.signatureDishes.map((d) => d.name).slice(0, 5)
+            : [dishName, 'Cold Coffee & Shakes', 'Crispy Starters'];
+
         rest = await this.saveRestaurant({
           name: c.name,
-          slug: slugify(`${c.name}-${areaName}-${i + 1}`),
-          short_description: `Popular dining cafe in ${areaName} celebrated for great food, cozy seating and quick service.`,
-          long_description: `${c.name} is one of the neighborhood favorites in ${areaName}. Known for its signature ${dishName}, welcoming atmosphere, and budget-friendly counter prices.`,
+          slug: uniqueSlug,
+          short_description:
+            c.shortDescription ||
+            `Popular dining cafe in ${c.cityArea || areaName} celebrated for great counter food, seating and transparent prices.`,
+          long_description:
+            c.longDescription ||
+            `${c.name} is a neighborhood favorite in ${c.cityArea || areaName}. Known for ${dishName}, reliable counter pricing, and easy metro access.`,
           city: areaName,
+          city_area: c.cityArea || areaName,
           address_line1: c.address || `${areaName}, Delhi NCR`,
-          landmark: `Near ${metro}`,
+          address_line2: c.addressLine2 || '',
+          landmark: c.landmark || `Near ${c.metroStation || metro}`,
+          pincode: c.pincode || '110001',
           latitude: cafeLat,
           longitude: cafeLng,
+          phone: c.phone || '',
+          whatsapp_number: c.whatsappNumber || c.phone || '',
+          website_url: c.websiteUrl || '',
+          social_instagram: c.socialInstagram || '',
+          google_maps_url: c.googleMapsUrl || '',
+          google_maps_place_id: c.googleMapsPlaceId || '',
+          map_profile_done: Boolean(c.googleMapsUrl || c.googleMapsPlaceId),
+          metro_station: c.metroStation || metro,
+          metro_gate: c.metroGate || '',
+          wifi_available: c.wifiAvailable,
+          plug_points_available: c.plugPointsAvailable,
           average_cost_for_two: cafeCost,
           price_range: priceRange,
           cuisine_types: cuisines,
-          dietary_options: isVeg ? ['Pure Veg'] : ['Vegan Options'],
-          known_for_dishes: [dishName, 'Cold Coffee & Shakes', 'Crispy Starters'],
-          best_for_tags: ['Budget Adda', 'Student Friendly', 'Casual Dining', 'Evening Hangout'],
+          meal_types: (c.mealTypes && c.mealTypes.length > 0
+            ? c.mealTypes
+            : ['Lunch', 'Snacks', 'Dinner']) as MealType[],
+          dietary_options:
+            c.dietaryOptions && c.dietaryOptions.length > 0
+              ? c.dietaryOptions
+              : isVeg
+              ? ['Pure Veg']
+              : ['Vegan Options'],
+          facilities:
+            c.facilities && c.facilities.length > 0
+              ? c.facilities
+              : ['Air Conditioned', 'UPI Accepted', ...(c.wifiAvailable ? ['Free Wi-Fi'] : [])],
+          known_for_dishes: knownDishesList,
+          best_for_tags: ['Budget Adda', 'Casual Dining', 'Counter Rates'],
           ambience_tags: ['Lively & Social', 'Cozy & Welcoming'],
-          cover_image_url: CAFE_IMAGES[i % CAFE_IMAGES.length],
+          cover_image_url:
+            c.coverImageUrl && /^https?:\/\//i.test(c.coverImageUrl)
+              ? c.coverImageUrl
+              : CAFE_IMAGES[i % CAFE_IMAGES.length],
+          opening_hours: openingSchedule,
           rating_avg: c.rating || Number((4.1 + ((i % 8) * 0.08)).toFixed(1)),
           rating_count: 42 + i * 5,
           is_active: true,
@@ -1629,8 +1940,8 @@ export const api = {
           takeaway_available: true,
           delivery_available: true,
         });
+        allKnownRests.push(rest);
 
-        // 1. Chef's Signature Category
         const catSpecial = await this.saveCategory({
           restaurant_id: rest.id,
           name: "Chef's Signature Specials",
@@ -1639,50 +1950,42 @@ export const api = {
           is_active: true,
         });
 
-        // 2. Bites & Beverages Category
         const catDrinks = await this.saveCategory({
           restaurant_id: rest.id,
-          name: 'Crispy Bites & Shakes',
-          description: 'Refreshing thick shakes, coolers and quick savory snacks',
+          name: 'Bites & Beverages',
+          description: 'Popular counter snacks, shakes & coolers',
           sort_order: 2,
           is_active: true,
         });
 
-        // Save must-try signature dish
-        await this.saveMenuItem({
-          restaurant_id: rest.id,
-          category_id: catSpecial.id,
-          name: dishName,
-          slug: slugify(`${dishName}-${rest.id.slice(0, 5)}`),
-          price: dishPrice,
-          description: `The undisputed house specialty at ${c.name}. Prepared fresh with authentic ingredients and local spices.`,
-          image_url: getSmartDishImage(dishName, 'Specials'),
-          dietary_tags: (isVeg ? ['Veg'] : ['Non-veg']) as DietaryTag[],
-          spice_level: 2,
-          is_available: true,
-          is_featured: true,
-          is_must_try: true,
-          sort_order: 1,
-        });
-        totalDishesCount++;
+        const dishesToCreate =
+          c.signatureDishes && c.signatureDishes.length > 0
+            ? c.signatureDishes.slice(0, 10)
+            : [
+                { name: dishName, price: dishPrice },
+                { name: 'Signature Cold Coffee / Shake', price: Math.max(90, Math.round(dishPrice * 0.7)) },
+              ];
 
-        // Save secondary beverage / snack item
-        await this.saveMenuItem({
-          restaurant_id: rest.id,
-          category_id: catDrinks.id,
-          name: 'Signature Thick Belgian Shake / Frappe',
-          slug: slugify(`shake-${rest.id.slice(0, 5)}`),
-          price: Math.max(90, Math.round(dishPrice * 0.7)),
-          description: 'Rich, thick blended cold beverage with whipped topping and chocolate drizzle.',
-          image_url: getSmartDishImage('chocolate shake', 'Beverages'),
-          dietary_tags: ['Veg'],
-          spice_level: 0,
-          is_available: true,
-          is_featured: false,
-          is_must_try: false,
-          sort_order: 2,
-        });
-        totalDishesCount++;
+        for (let dIdx = 0; dIdx < dishesToCreate.length; dIdx++) {
+          const entry = dishesToCreate[dIdx];
+          const isBev = /coffee|shake|tea|chai|mojito|cooler|lassi|juice|latte|frappe/i.test(entry.name);
+          await this.saveMenuItem({
+            restaurant_id: rest.id,
+            category_id: isBev ? catDrinks.id : catSpecial.id,
+            name: entry.name,
+            slug: slugify(`${entry.name}-${rest.slug.slice(0, 12)}-${dIdx + 1}`),
+            price: entry.price || dishPrice,
+            description: `Verified counter item at ${c.name} in ${c.cityArea || areaName}.`,
+            image_url: getSmartDishImage(entry.name, isBev ? 'Beverages' : 'Specials'),
+            dietary_tags: (isVeg ? ['Veg'] : ['Non-veg']) as DietaryTag[],
+            spice_level: isBev ? 0 : 2,
+            is_available: true,
+            is_featured: dIdx < 2,
+            is_must_try: dIdx === 0,
+            sort_order: dIdx + 1,
+          });
+          totalDishesCount++;
+        }
       }
 
       createdRestaurants.push(rest);

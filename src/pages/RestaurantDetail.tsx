@@ -175,6 +175,23 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
     return getNearestMetroStation(restaurant.latitude, restaurant.longitude);
   }, [restaurant]);
 
+  const mapProfileUrl = useMemo(() => {
+    if (!restaurant) return '';
+    if (restaurant.google_maps_url && /^https?:\/\//i.test(restaurant.google_maps_url.trim())) {
+      return restaurant.google_maps_url.trim();
+    }
+    if (
+      restaurant.google_maps_place_id &&
+      !['MAP_DONE', 'DONE'].includes(restaurant.google_maps_place_id) &&
+      !restaurant.google_maps_place_id.startsWith('DONE:')
+    ) {
+      return `https://www.google.com/maps/place/?q=place_id:${encodeURIComponent(restaurant.google_maps_place_id)}`;
+    }
+    return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(
+      `${restaurant.name}, ${restaurant.address_line1 || ''}, ${restaurant.city || 'Delhi'}`
+    )}`;
+  }, [restaurant]);
+
   const directionsUrl = useMemo(() => {
     if (!restaurant) return '';
     if (typeof restaurant.latitude === 'number' && typeof restaurant.longitude === 'number') {
@@ -980,6 +997,19 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
               <span>{travelEstimate ? `Navigate (${travelEstimate.primaryTimeLabel})` : 'Directions'}</span>
             </a>
 
+            {/* Google Map Profile Link */}
+            <a
+              href={mapProfileUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#EAE5DD] min-h-[46px] px-4 text-sm font-semibold flex items-center gap-2 cursor-pointer"
+              title="Open official Google Maps business profile"
+            >
+              <MapPin className="w-4 h-4 text-[#0F766E]" />
+              <span>Google Map Profile</span>
+              <ExternalLink className="w-3.5 h-3.5 text-stone-400" />
+            </a>
+
             {/* Paper Flipbook Modal */}
             <button
               type="button"
@@ -1697,19 +1727,48 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
           </div>
 
           {/* Find It Card */}
-          <div className="bg-white border border-[#EFEAE2] rounded-[28px] p-6">
-            <h3 className="hd text-xl font-bold text-[#1C1917]">Find it</h3>
-            <p className="mt-2 text-xs sm:text-sm text-[#57534E] leading-relaxed">
+          <div className="bg-white border border-[#EFEAE2] rounded-[28px] p-6 space-y-3">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className="hd text-xl font-bold text-[#1C1917]">Find it</h3>
+              {restaurant.google_maps_url && /^https?:\/\//i.test(restaurant.google_maps_url) && (
+                <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-emerald-50 border border-emerald-200 text-[#0F766E] text-[10px] font-bold">
+                  Map Profile Saved
+                </span>
+              )}
+            </div>
+            <p className="text-xs sm:text-sm text-[#57534E] leading-relaxed">
               {restaurant.address_line1}, {restaurant.city} {restaurant.pincode}
             </p>
             {restaurant.landmark && (
-              <p className="mt-2 text-xs font-bold text-[#0F766E]">
+              <p className="text-xs font-bold text-[#0F766E]">
                 Metro / Landmark: {restaurant.landmark}
               </p>
             )}
 
+            <div className="flex flex-wrap gap-2 pt-1">
+              <a
+                href={mapProfileUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-emerald-50 border border-[#E7E2DA] hover:border-emerald-300 text-xs font-bold text-[#1C1917] transition-colors"
+              >
+                <MapPin className="w-3.5 h-3.5 text-[#0F766E]" />
+                <span>View Google Map Profile</span>
+                <ExternalLink className="w-3 h-3 text-stone-400" />
+              </a>
+              <a
+                href={directionsUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-orange-50 border border-[#E7E2DA] hover:border-orange-300 text-xs font-bold text-[#1C1917] transition-colors"
+              >
+                <Navigation className="w-3.5 h-3.5 text-[#D8350F]" />
+                <span>Directions</span>
+              </a>
+            </div>
+
             {restaurant.facilities && restaurant.facilities.length > 0 && (
-              <div className="mt-4 flex flex-wrap gap-1.5">
+              <div className="pt-1 flex flex-wrap gap-1.5">
                 {restaurant.facilities.map((fac) => (
                   <span
                     key={fac}
