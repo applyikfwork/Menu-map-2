@@ -30,6 +30,7 @@ import { RestaurantAvailabilityDrawer, MatchingRestaurantSpot } from '../compone
 import { FoodItemCard } from '../components/FoodItemCard';
 import { DietaryMark } from '../components/ui/DietaryMark';
 import { updatePageSeo } from '../lib/seo';
+import { DISH_SPECIALTY_TOPICS } from '../lib/seo/programmaticHubs';
 import { 
   getCombinedDishDemand, 
   recordDishInteraction, 
@@ -1128,6 +1129,33 @@ export const DishRadar: React.FC<DishRadarProps> = ({ navigate }) => {
             )}
           </>
         )}
+      </section>
+
+      {/* City-Wide Dish Category Hubs */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 pb-12">
+        <div className="bg-white rounded-3xl border border-[#EAE5DD] p-5 sm:p-7 space-y-3">
+          <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F766E]">
+            Top Delhi NCR Cravings
+          </div>
+          <h2 className="font-heading text-lg sm:text-xl font-bold text-[#1C1917]">
+            Explore Verified Counter-Price Dish Rankings
+          </h2>
+          <div className="flex flex-wrap gap-2">
+            {DISH_SPECIALTY_TOPICS.map((topic) => (
+              <a
+                key={topic.slug}
+                href={`/best/${topic.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(`/best/${topic.slug}`);
+                }}
+                className="px-3.5 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-orange-50 border border-[#EAE5DD] text-xs font-semibold text-[#1C1917] transition-colors"
+              >
+                Best {topic.label}
+              </a>
+            ))}
+          </div>
+        </div>
       </section>
 
       {/* ========================================================

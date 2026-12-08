@@ -8,6 +8,8 @@ const PRERENDER_DATA = path.resolve('dist/prerender_data.json');
 const restaurantSlugs = new Set<string>();
 const dishSlugs = new Set<string>();
 const guideSlugs = new Set<string>();
+const hubPaths = new Set<string>();
+const blogSlugs = new Set<string>();
 
 if (fs.existsSync(PRERENDER_DATA)) {
   console.log(`[build_sitemap] Loading slugs directly from ${PRERENDER_DATA}...`);
@@ -22,6 +24,12 @@ if (fs.existsSync(PRERENDER_DATA)) {
     }
     for (const g of pdata.food_guides || []) {
       if (g?.slug) guideSlugs.add(g.slug);
+    }
+    for (const h of pdata.qualified_hubs || []) {
+      if (h?.path && h?.isIndexable) hubPaths.add(h.path);
+    }
+    for (const b of pdata.blog_posts || []) {
+      if (b?.slug) blogSlugs.add(b.slug);
     }
   } catch (err) {
     console.error('[build_sitemap] Error reading prerender_data.json:', err);
@@ -137,34 +145,64 @@ const dishUrls = Array.from(dishSlugs).sort().map(slug => ({
 const dishesXml = buildUrlSet(dishUrls);
 writeSitemap('sitemap-dishes.xml', dishesXml);
 
-// 5. Root Sitemap Index
+// 5. Programmatic Discovery Hubs Sitemap (/explore/*, /near-metro/*, /best/*)
+const hubUrls = Array.from(hubPaths).sort().map(p => ({
+  loc: `${DOMAIN}${p}`,
+  lastmod: TODAY,
+  changefreq: 'weekly',
+  priority: p.startsWith('/explore/') && p.split('/').length === 3 ? '0.88' : '0.82'
+}));
+const hubsXml = buildUrlSet(hubUrls);
+writeSitemap('sitemap-hubs.xml', hubsXml);
+
+// 6. Optional Blog Sitemap (generated & linked only once >= 1 blog article exists)
+const blogUrls = Array.from(blogSlugs).sort().map(slug => ({
+  loc: `${DOMAIN}/blog/${slug}`,
+  lastmod: TODAY,
+  changefreq: 'weekly',
+  priority: '0.85'
+}));
+if (blogUrls.length > 0) {
+  writeSitemap('sitemap-blog.xml', buildUrlSet(blogUrls));
+}
+
+// 7. Root Sitemap Index
+const indexEntries = [
+  `${DOMAIN}/sitemap-core.xml`,
+  `${DOMAIN}/sitemap-hubs.xml`,
+  `${DOMAIN}/sitemap-guides.xml`,
+  `${DOMAIN}/sitemap-restaurants.xml`,
+  `${DOMAIN}/sitemap-dishes.xml`,
+  ...(blogUrls.length > 0 ? [`${DOMAIN}/sitemap-blog.xml`] : []),
+];
+
 const sitemapIndexLines = [
   '<?xml version="1.0" encoding="UTF-8"?>',
   '<sitemapindex xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">',
-  '  <sitemap>',
-  `    <loc>${DOMAIN}/sitemap-core.xml</loc>`,
-  `    <lastmod>${TODAY}</lastmod>`,
-  '  </sitemap>',
-  '  <sitemap>',
-  `    <loc>${DOMAIN}/sitemap-guides.xml</loc>`,
-  `    <lastmod>${TODAY}</lastmod>`,
-  '  </sitemap>',
-  '  <sitemap>',
-  `    <loc>${DOMAIN}/sitemap-restaurants.xml</loc>`,
-  `    <lastmod>${TODAY}</lastmod>`,
-  '  </sitemap>',
-  '  <sitemap>',
-  `    <loc>${DOMAIN}/sitemap-dishes.xml</loc>`,
-  `    <lastmod>${TODAY}</lastmod>`,
-  '  </sitemap>',
+  ...indexEntries.flatMap(loc => [
+    '  <sitemap>',
+    `    <loc>${loc}</loc>`,
+    `    <lastmod>${TODAY}</lastmod>`,
+    '  </sitemap>',
+  ]),
   '</sitemapindex>\n'
 ];
 const sitemapIndexXml = sitemapIndexLines.join('\n');
 writeSitemap('sitemap.xml', sitemapIndexXml);
 
+const totalCount =
+  coreUrls.length +
+  hubUrls.length +
+  guideUrls.length +
+  restaurantUrls.length +
+  dishUrls.length +
+  blogUrls.length;
+
 console.log('✅ Google-Standard Split Sitemap & Sitemap Index generated successfully:');
 console.log(`   - sitemap-core.xml: ${coreUrls.length} URLs`);
+console.log(`   - sitemap-hubs.xml: ${hubUrls.length} URLs`);
 console.log(`   - sitemap-guides.xml: ${guideUrls.length} URLs`);
 console.log(`   - sitemap-restaurants.xml: ${restaurantUrls.length} URLs`);
 console.log(`   - sitemap-dishes.xml: ${dishUrls.length} URLs`);
-console.log(`   - sitemap.xml: 4 sub-sitemaps linked in index (${coreUrls.length + guideUrls.length + restaurantUrls.length + dishUrls.length} total indexed URLs)`);
+if (blogUrls.length > 0) console.log(`   - sitemap-blog.xml: ${blogUrls.length} URLs`);
+console.log(`   - sitemap.xml: ${indexEntries.length} sub-sitemaps linked in index (${totalCount} total indexed URLs)`);

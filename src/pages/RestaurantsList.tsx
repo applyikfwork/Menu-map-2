@@ -38,6 +38,7 @@ import {
   getLocationSearchTokens
 } from '../lib/location';
 import { DELHI_ZONES, DELHI_LOCATIONS, DelhiLocation } from '../lib/delhiLocationsData';
+import { AREA_INTENT_FILTERS } from '../lib/seo/programmaticHubs';
 import { useToast } from '../components/Toast';
 import { useDiscovery } from '../context/DiscoveryContext';
 import { useLocationContext } from '../context/LocationContext';
@@ -1115,6 +1116,50 @@ export const RestaurantsList: React.FC<RestaurantsListProps> = ({
               )}
             </>
           )}
+        </div>
+      </section>
+
+      {/* Curated Neighborhood, Metro & Intent Hubs (Programmatic Internal Link Graph) */}
+      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-10">
+        <div className="bg-white rounded-3xl border border-[#EAE5DD] p-5 sm:p-7 space-y-5">
+          <div>
+            <span className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F766E]">
+              Explore Verified Directory Hubs
+            </span>
+            <h2 className="font-heading text-lg sm:text-xl font-bold text-[#1C1917] mt-0.5">
+              Browse Counter Menus by Neighborhood, Wi-Fi, Pure Veg &amp; Metro Station
+            </h2>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {DELHI_LOCATIONS.filter((l) => l.isPopularHub).map((loc) => (
+              <a
+                key={loc.id}
+                href={`/explore/${loc.id}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(`/explore/${loc.id}`);
+                }}
+                className="px-3 py-1.5 rounded-xl bg-[#FAF8F5] hover:bg-orange-50 border border-[#EAE5DD] text-xs font-semibold text-[#1C1917] transition-colors"
+              >
+                {loc.shortName} Menus
+              </a>
+            ))}
+          </div>
+          <div className="flex flex-wrap gap-2 pt-1 border-t border-[#F5F1EB]">
+            {AREA_INTENT_FILTERS.slice(0, 8).map((f) => (
+              <a
+                key={f.slug}
+                href={`/explore/hudson-lane/${f.slug}`}
+                onClick={(e) => {
+                  e.preventDefault();
+                  navigate(`/explore/hudson-lane/${f.slug}`);
+                }}
+                className="px-3 py-1.5 rounded-full bg-emerald-50/70 hover:bg-emerald-100 border border-emerald-200/70 text-[11px] font-bold text-[#0F766E] transition-colors"
+              >
+                Hudson Lane: {f.shortLabel}
+              </a>
+            ))}
+          </div>
         </div>
       </section>
 

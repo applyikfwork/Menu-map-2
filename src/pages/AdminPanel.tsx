@@ -57,6 +57,7 @@ import {
   Terminal
 } from 'lucide-react';
 import { SystemIntelVault } from '../components/admin/SystemIntelVault';
+import { SeoCommandCenter } from '../components/admin/SeoCommandCenter';
 import { updatePageSeo } from '../lib/seo';
 import { 
   Restaurant, 
@@ -110,6 +111,7 @@ export type AdminSection =
   | 'collections'
   | 'reviews'
   | 'analytics'
+  | 'seo_engine'
   | 'settings'
   | 'system_intel';
 
@@ -1145,6 +1147,7 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
             { id: 'menu', label: 'Menu Management', icon: Layers },
             { id: 'reviews', label: `Reviews (${reviews.length})`, icon: MessageSquare },
             { id: 'analytics', label: 'Search Analytics', icon: BarChart3 },
+            { id: 'seo_engine', label: 'SEO Engine', icon: TrendingUp },
             { id: 'settings', label: 'Settings & Supabase', icon: Settings },
             { id: 'system_intel', label: 'Website Specs & Timeline', icon: Terminal },
           ].map((tab: any) => {
@@ -3403,6 +3406,21 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
             owners={owners}
             reviews={reviews}
             analytics={analytics}
+          />
+        )}
+
+        {/* ================================================================ */}
+        {/* 10. PROGRAMMATIC SEO ENGINE & OPPORTUNITY COMMAND CENTER         */}
+        {/* ================================================================ */}
+        {activeSection === 'seo_engine' && (
+          <SeoCommandCenter
+            restaurants={restaurants}
+            menuItems={menuItems}
+            onEditVenue={(rest) => {
+              setEditingRestaurant({ ...rest });
+              setRestaurantModalOpen(true);
+            }}
+            navigate={navigate}
           />
         )}
 

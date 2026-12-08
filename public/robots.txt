@@ -7,6 +7,9 @@ Allow: /restaurant/
 Allow: /restaurants
 Allow: /dishes
 Allow: /food/
+Allow: /explore/
+Allow: /near-metro/
+Allow: /best/
 Allow: /guides/
 Allow: /guides
 Allow: /map

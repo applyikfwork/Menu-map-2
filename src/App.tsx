@@ -30,6 +30,9 @@ const NotFound = lazyWithRetry(() => import('./pages/NotFound'), 'NotFound', 'No
 const FoodGuidesHub = lazyWithRetry(() => import('./pages/FoodGuidesHub'), 'FoodGuidesHub', 'FoodGuidesHub');
 const GuideDetail = lazyWithRetry(() => import('./pages/GuideDetail'), 'GuideDetail', 'GuideDetail');
 const MapDiscovery = lazyWithRetry(() => import('./pages/MapDiscovery'), 'MapDiscovery', 'MapDiscovery');
+const ProgrammaticHubPage = lazyWithRetry(() => import('./pages/ProgrammaticHubPage'), 'ProgrammaticHubPage', 'ProgrammaticHubPage');
+const BlogHub = lazyWithRetry(() => import('./pages/BlogHub'), 'BlogHub', 'BlogHub');
+const BlogPostDetail = lazyWithRetry(() => import('./pages/BlogPostDetail'), 'BlogPostDetail', 'BlogPostDetail');
 
 import { ADMIN_EMAIL, getCurrentAdminSession } from './lib/supabase';
 
@@ -213,12 +216,30 @@ function AppContent() {
       return <GuideDetail slug={slug} navigate={navigate} />;
     }
 
+    // 11.7. Programmatic SEO Hubs (/explore/*, /near-metro/*, /best/*)
+    if (
+      normPath.startsWith('/explore/') ||
+      normPath.startsWith('/near-metro/') ||
+      normPath.startsWith('/best/')
+    ) {
+      return <ProgrammaticHubPage key={normPath} pathname={normPath} navigate={navigate} />;
+    }
+
+    // 11.8. Future-Ready Blog Engine (/blog and /blog/:slug)
+    if (normPath === '/blog') {
+      return <BlogHub navigate={navigate} />;
+    }
+    if (normPath.startsWith('/blog/')) {
+      const blogSlug = normPath.slice('/blog/'.length).split('/')[0].trim();
+      return <BlogPostDetail key={blogSlug} slug={blogSlug} navigate={navigate} />;
+    }
+
     // 12. Direct Clean Restaurant Slug Route: /:slug (e.g. /the-pizza-family)
     const directSlug = normPath.replace(/^\/+/, '').split('/')[0].trim();
     const RESERVED_ROUTES = new Set([
       'admin-secure-panel2010', 'owner', 'list-cafe', 'create-cafe', 'search',
       'restaurants', 'restaurant', 'food', 'dish', 'dishes', 'dish-radar', 'cravings', 'map', 'ask-map', 'nearby', 'bookmarks', 'about', 'contact',
-      'terms', 'privacy', 'claim-verify', 'guides', 'food-guides', 'api', 'assets', 'favicon.ico',
+      'terms', 'privacy', 'claim-verify', 'guides', 'food-guides', 'explore', 'near-metro', 'best', 'blog', 'api', 'assets', 'favicon.ico',
       'manifest.json', 'robots.txt', 'sitemap.xml', 'index.html'
     ]);
 

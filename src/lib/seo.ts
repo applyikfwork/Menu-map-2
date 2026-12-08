@@ -138,6 +138,7 @@ export function buildRestaurantSchema(
   const primaryImage = restaurant.cover_image_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4';
   const restaurantName = restaurant.name || 'Restaurant';
   const locality = restaurant.city_area || restaurant.city || 'Delhi';
+  const metroNote = restaurant.metro_station ? ` near ${restaurant.metro_station}` : '';
 
   // 1. Restaurant Entity Node
   const restaurantNode: Record<string, any> = {
@@ -285,7 +286,7 @@ export function buildRestaurantSchema(
         'name': `Where is ${restaurantName} located and what are the opening hours?`,
         'acceptedAnswer': {
           '@type': 'Answer',
-          'text': `${restaurantName} is situated at ${restaurant.address_line1 || locality}, ${restaurant.city || 'Delhi'}. Operating schedules vary by day; refer to the live hours schedule on this page for current timings.`,
+          'text': `${restaurantName} is situated at ${restaurant.address_line1 || locality}, ${restaurant.city || 'Delhi'}${metroNote}. Operating schedules vary by day; refer to the live hours schedule on this page for current timings.`,
         },
       },
       {
@@ -311,6 +312,13 @@ export function buildRestaurantSchema(
 export function buildDishSchema(dish: any, restaurant: any, url: string) {
   const dishName = dish.name || 'Dish';
   const restaurantName = restaurant?.name || 'Restaurant';
+  const locality = restaurant?.city_area || restaurant?.city || 'Delhi NCR';
+  const price = dish.price || 0;
+  const deliveryEst = Math.round(price * 1.32 + 25);
+  const savings = Math.max(0, deliveryEst - price);
+  const isPureVeg = (dish.dietary_tags || []).some((t: string) =>
+    ['Veg', 'Pure Veg', 'Vegetarian', 'Vegan', 'Jain'].includes(t)
+  );
 
   return {
     '@context': 'https://schema.org',
@@ -319,11 +327,12 @@ export function buildDishSchema(dish: any, restaurant: any, url: string) {
         '@type': ['MenuItem', 'Product'],
         '@id': `${url}#dish`,
         'name': dishName,
-        'description': dish.description || `${dishName} served fresh at ${restaurantName} in Delhi.`,
+        'description': dish.description || `${dishName} served fresh at ${restaurantName} in ${locality} at ₹${price} counter price.`,
         'image': dish.image_url ? [dish.image_url] : [],
+        ...(isPureVeg ? { 'suitableForDiet': 'https://schema.org/VegetarianDiet' } : {}),
         'offers': {
           '@type': 'Offer',
-          'price': dish.price || 0,
+          'price': price,
           'priceCurrency': 'INR',
           'availability': dish.is_available !== false
             ? 'https://schema.org/InStock'
@@ -331,8 +340,33 @@ export function buildDishSchema(dish: any, restaurant: any, url: string) {
           'seller': {
             '@type': 'Restaurant',
             'name': restaurantName,
+            ...(restaurant?.slug ? { 'url': `https://menumaps.in/restaurant/${restaurant.slug}` } : {}),
           },
         },
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${url}#faq`,
+        'mainEntity': [
+          {
+            '@type': 'Question',
+            'name': `What is the price of ${dishName} at ${restaurantName}?`,
+            'acceptedAnswer': {
+              '@type': 'Answer',
+              'text': `${dishName} at ${restaurantName} (${locality}) costs ₹${price} directly at the counter — saving approximately ₹${savings} compared to delivery app markups.`,
+            },
+          },
+          {
+            '@type': 'Question',
+            'name': `Is ${dishName} at ${restaurantName} vegetarian or Jain friendly?`,
+            'acceptedAnswer': {
+              '@type': 'Answer',
+              'text': isPureVeg
+                ? `Yes, ${dishName} at ${restaurantName} is tagged vegetarian (${(dish.dietary_tags || []).join(', ')}).`
+                : `Dietary tags for ${dishName}: ${(dish.dietary_tags || ['Standard Menu']).join(', ')}.`,
+            },
+          },
+        ],
       },
       {
         '@type': 'BreadcrumbList',
@@ -360,4 +394,185 @@ export function buildDishSchema(dish: any, restaurant: any, url: string) {
       },
     ],
   };
+}
+
+/**
+ * Builds keyword-rich SEO payload for a Restaurant page (shared by Runtime + SSG).
+ */
+export function buildRestaurantSeoMeta(restaurant: any, menuItems: any[] = []) {
+  const area = restaurant.city_area || restaurant.city || 'Delhi NCR';
+  const cost = restaurant.average_cost_for_two || restaurant.avg_cost_for_two || 450;
+  const metro = restaurant.metro_station ? ` near ${restaurant.metro_station}` : '';
+  const topDishes = menuItems.slice(0, 3).map((m: any) => `${m.name} (₹${m.price})`).join(', ');
+  const dishSnippet = topDishes ? ` Top items: ${topDishes}.` : '';
+
+  return {
+    title: `${restaurant.name} Menu with Price (${area}) – 2026 Dine-In Card & Timings | Menu Maps`,
+    description: `${restaurant.name} ${area} full menu with verified counter prices (₹${cost} for two)${metro}.${dishSnippet} Check walk-in hours & order direct via WhatsApp at 0% markup.`,
+    keywords: [
+      `${restaurant.name} menu with price`,
+      `${restaurant.name} ${area} full menu card`,
+      `${restaurant.name} dine in menu and timings`,
+      `${restaurant.name} bestseller dishes`,
+      `restaurants in ${area}`,
+    ],
+  };
+}
+
+/**
+ * Builds keyword-rich SEO payload for a Dish page (shared by Runtime + SSG).
+ */
+export function buildDishSeoMeta(dish: any, restaurant: any) {
+  const restName = restaurant?.name || 'Delhi Cafe';
+  const area = restaurant?.city_area || restaurant?.city || 'Delhi NCR';
+  const price = dish.price || 0;
+  const deliveryEst = Math.round(price * 1.32 + 25);
+  const savings = Math.max(0, deliveryEst - price);
+
+  return {
+    title: `${dish.name} Price in ${restName} (₹${price}) – Counter Menu & ${area} Rates | Menu Maps`,
+    description: `${dish.name} price at ${restName}, ${area} is ₹${price} in-store (save ~₹${savings} vs delivery apps). View verified ingredients, dietary tags & full cafe menu on Menu Maps.`,
+    keywords: [
+      `${dish.name} price in ${restName}`,
+      `${dish.name} in ${area}`,
+      `${restName} bestseller dishes and prices`,
+      `${restName} menu card`,
+    ],
+  };
+}
+
+/**
+ * Builds Schema.org @graph for Programmatic Discovery Hubs (/explore/*, /near-metro/*, /best/*).
+ */
+export function buildHubSchema(hub: {
+  canonicalUrl: string;
+  h1: string;
+  metaDescription: string;
+  restaurants: any[];
+  dishes: Array<{ dish: any; restaurant: any }>;
+  faqs: Array<{ q: string; a: string }>;
+  breadcrumbs: Array<{ name: string; url: string }>;
+}) {
+  const listItems =
+    hub.restaurants.length > 0
+      ? hub.restaurants.slice(0, 20).map((r, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: r.name,
+          url: `https://menumaps.in/restaurant/${r.slug}`,
+        }))
+      : hub.dishes.slice(0, 20).map((d, i) => ({
+          '@type': 'ListItem',
+          position: i + 1,
+          name: `${d.dish.name} at ${d.restaurant.name} (₹${d.dish.price})`,
+          url: d.dish.slug
+            ? `https://menumaps.in/food/${d.dish.slug}`
+            : `https://menumaps.in/restaurant/${d.restaurant.slug}`,
+        }));
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': [
+      {
+        '@type': 'CollectionPage',
+        '@id': `${hub.canonicalUrl}#collection`,
+        name: hub.h1,
+        description: hub.metaDescription,
+        url: hub.canonicalUrl,
+        publisher: {
+          '@type': 'Organization',
+          name: 'Menu Maps',
+          url: 'https://menumaps.in',
+          logo: 'https://menumaps.in/logo.jpg',
+        },
+      },
+      {
+        '@type': 'ItemList',
+        '@id': `${hub.canonicalUrl}#items`,
+        name: hub.h1,
+        numberOfItems: listItems.length,
+        itemListElement: listItems,
+      },
+      {
+        '@type': 'FAQPage',
+        '@id': `${hub.canonicalUrl}#faq`,
+        mainEntity: hub.faqs.map((fq) => ({
+          '@type': 'Question',
+          name: fq.q,
+          acceptedAnswer: { '@type': 'Answer', text: fq.a },
+        })),
+      },
+      {
+        '@type': 'BreadcrumbList',
+        '@id': `${hub.canonicalUrl}#breadcrumbs`,
+        itemListElement: hub.breadcrumbs.map((b, idx) => ({
+          '@type': 'ListItem',
+          position: idx + 1,
+          name: b.name,
+          item: b.url,
+        })),
+      },
+    ],
+  };
+}
+
+/**
+ * Builds Schema.org @graph for future Blog Articles (/blog/:slug).
+ */
+export function buildBlogArticleSchema(article: {
+  slug: string;
+  title: string;
+  metaDescription: string;
+  heroImage: string;
+  publishedDate: string;
+  updatedDate: string;
+  faqs?: Array<{ q: string; a: string }>;
+}) {
+  const url = `https://menumaps.in/blog/${article.slug}`;
+  const graph: any[] = [
+    {
+      '@type': 'Article',
+      '@id': `${url}#article`,
+      headline: article.title,
+      description: article.metaDescription,
+      image: article.heroImage ? [article.heroImage] : ['https://menumaps.in/logo.jpg'],
+      datePublished: article.publishedDate,
+      dateModified: article.updatedDate,
+      author: {
+        '@type': 'Organization',
+        name: 'Menu Maps Editorial Team',
+        url: 'https://menumaps.in/about',
+      },
+      publisher: {
+        '@type': 'Organization',
+        name: 'Menu Maps',
+        url: 'https://menumaps.in',
+        logo: 'https://menumaps.in/logo.jpg',
+      },
+      mainEntityOfPage: url,
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${url}#breadcrumbs`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Home', item: 'https://menumaps.in/' },
+        { '@type': 'ListItem', position: 2, name: 'Blog', item: 'https://menumaps.in/blog' },
+        { '@type': 'ListItem', position: 3, name: article.title, item: url },
+      ],
+    },
+  ];
+
+  if (article.faqs && article.faqs.length > 0) {
+    graph.push({
+      '@type': 'FAQPage',
+      '@id': `${url}#faq`,
+      mainEntity: article.faqs.map((fq) => ({
+        '@type': 'Question',
+        name: fq.q,
+        acceptedAnswer: { '@type': 'Answer', text: fq.a },
+      })),
+    });
+  }
+
+  return { '@context': 'https://schema.org', '@graph': graph };
 }

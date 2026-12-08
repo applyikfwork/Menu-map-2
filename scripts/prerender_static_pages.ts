@@ -6,10 +6,62 @@
 
 import fs from 'fs';
 import path from 'path';
+import {
+  buildRestaurantSchema,
+  buildRestaurantSeoMeta,
+  buildDishSchema,
+  buildDishSeoMeta,
+  buildHubSchema,
+  buildBlogArticleSchema,
+} from '../src/lib/seo';
+import {
+  getRestaurantSpokeLinks,
+  getDishSpokeLinks,
+  ResolvedHubData,
+} from '../src/lib/seo/programmaticHubs';
 
 const DOMAIN = 'https://menumaps.in';
 const DIST_INDEX = path.resolve('dist', 'index.html');
 const PRERENDER_DATA = path.resolve('dist', 'prerender_data.json');
+
+function injectSeoHead(
+  templateHtml: string,
+  opts: {
+    title: string;
+    desc: string;
+    pageUrl: string;
+    keywords?: string[];
+    ogImage?: string;
+    schema?: any;
+  }
+): string {
+  const safeTitle = escapeHtml(opts.title);
+  const safeDesc = escapeHtml(opts.desc);
+  const safeUrl = escapeHtml(opts.pageUrl);
+  let html = templateHtml;
+  html = html.replace(/<title>.*?<\/title>/, `<title>${safeTitle}</title>`);
+  html = html.replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${safeDesc}" />`);
+  html = html.replace(/<link rel="canonical" href=".*?" \/>/, `<link rel="canonical" href="${safeUrl}" />`);
+  html = html.replace(/<meta property="og:title" content=".*?" \/>/, `<meta property="og:title" content="${safeTitle}" />`);
+  html = html.replace(/<meta property="og:description" content=".*?" \/>/, `<meta property="og:description" content="${safeDesc}" />`);
+  html = html.replace(/<meta property="og:url" content=".*?" \/>/, `<meta property="og:url" content="${safeUrl}" />`);
+  if (opts.ogImage) {
+    const safeImg = escapeHtml(opts.ogImage);
+    html = html.replace(/<meta property="og:image" content=".*?" \/>/, `<meta property="og:image" content="${safeImg}" />`);
+    html = html.replace(/<meta name="twitter:image" content=".*?" \/>/, `<meta name="twitter:image" content="${safeImg}" />`);
+  }
+  const extraHeadTags: string[] = [];
+  if (opts.keywords && opts.keywords.length > 0) {
+    extraHeadTags.push(`<meta name="keywords" content="${escapeHtml(opts.keywords.join(', '))}" />`);
+  }
+  if (opts.schema) {
+    extraHeadTags.push(`<script id="menumap-schema-jsonld" type="application/ld+json">${JSON.stringify(opts.schema)}</script>`);
+  }
+  if (extraHeadTags.length > 0) {
+    html = html.replace('</head>', `${extraHeadTags.join('\n    ')}\n  </head>`);
+  }
+  return html;
+}
 
 function escapeHtml(text: any): string {
   if (!text) return '';
@@ -51,13 +103,15 @@ function getSharedHeader(): string {
 }
 
 function writeHtmlSnapshot(relPathWithoutExt: string, htmlContent: string) {
+  const cleanRel = relPathWithoutExt.replace(/^\/+/, '');
   // 1. Write to /relPath/index.html (standard directory index)
-  const dirPath = path.resolve('dist', relPathWithoutExt);
+  const dirPath = path.resolve('dist', cleanRel);
   fs.mkdirSync(dirPath, { recursive: true });
   fs.writeFileSync(path.join(dirPath, 'index.html'), htmlContent, 'utf-8');
 
   // 2. Write to /relPath.html (for Vercel cleanUrls direct match)
-  const filePath = path.resolve('dist', `${relPathWithoutExt}.html`);
+  const filePath = path.resolve('dist', `${cleanRel}.html`);
+  fs.mkdirSync(path.dirname(filePath), { recursive: true });
   fs.writeFileSync(filePath, htmlContent, 'utf-8');
 }
 
@@ -78,9 +132,13 @@ export async function runPrerender() {
   const restaurants: any[] = data.restaurants || [];
   const dishes: any[] = data.dishes || [];
   const dishesByRest: Record<string, any[]> = data.dishes_by_restaurant || {};
+  const catsByRest: Record<string, any[]> = data.categories_by_restaurant || {};
   const foodGuides: any[] = data.food_guides || [];
+  const qualifiedHubs: ResolvedHubData[] = data.qualified_hubs || [];
+  const blogPosts: any[] = data.blog_posts || [];
+  const restaurantById = new Map<string, any>(restaurants.map((r) => [r.id, r]));
 
-  console.log(`[SSG Engine] Loaded ${restaurants.length} restaurants, ${dishes.length} dishes, and ${foodGuides.length} food guides.`);
+  console.log(`[SSG Engine] Loaded ${restaurants.length} restaurants, ${dishes.length} dishes, ${foodGuides.length} food guides, ${qualifiedHubs.length} programmatic hubs.`);
 
   // -------------------------------------------------------------
   // 1. PRE-RENDER INDIVIDUAL RESTAURANT PAGES (/restaurant/[slug])
@@ -95,14 +153,15 @@ export async function runPrerender() {
     const cost = r.average_cost_for_two || 400;
     const img = r.cover_image_url || 'https://menumaps.in/logo.jpg';
     const pageUrl = `${DOMAIN}/restaurant/${slug}`;
-    const title = `${name} Menu, Prices & Photos | ${city} | Menu Maps`;
-    const desc = `Explore ${name} in ${city}. View live digital menu with verified counter prices, dish photos, address (${addr}), opening timings, and 0% commission direct WhatsApp ordering.`;
 
     const restItems = dishesByRest[r.id] || [];
-    const topDishes = restItems.slice(0, 16);
+    const restCats = catsByRest[r.id] || [];
+    const seoMeta = buildRestaurantSeoMeta(r, restItems);
+    const title = seoMeta.title;
+    const desc = seoMeta.description;
+    const topDishes = restItems.slice(0, 80);
 
     let dishesHtml = '';
-    const schemaMenuItems: any[] = [];
 
     for (const d of topDishes) {
       const dName = d.name || '';
@@ -130,55 +189,17 @@ export async function runPrerender() {
           </div>
         </div>
       `;
-
-      schemaMenuItems.push({
-        '@type': 'MenuItem',
-        name: dName,
-        description: dDesc || undefined,
-        offers: {
-          '@type': 'Offer',
-          price: dPrice,
-          priceCurrency: 'INR',
-          availability: 'https://schema.org/InStock',
-        },
-      });
     }
 
-    const schema = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'Restaurant',
-          '@id': `${pageUrl}#restaurant`,
-          name,
-          image: [img],
-          url: pageUrl,
-          priceRange: `₹${cost} for two`,
-          address: {
-            '@type': 'PostalAddress',
-            streetAddress: addr,
-            addressLocality: city,
-            addressRegion: 'Delhi',
-            addressCountry: 'IN',
-          },
-          hasMenu: {
-            '@type': 'Menu',
-            name: `${name} Counter Menu`,
-            url: pageUrl,
-            hasMenuItem: schemaMenuItems,
-          },
-        },
-        {
-          '@type': 'BreadcrumbList',
-          '@id': `${pageUrl}#breadcrumbs`,
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${DOMAIN}/` },
-            { '@type': 'ListItem', position: 2, name: 'Restaurants', item: `${DOMAIN}/restaurants` },
-            { '@type': 'ListItem', position: 3, name, item: pageUrl },
-          ],
-        },
-      ],
-    };
+    const schema = buildRestaurantSchema(r, restCats, restItems, pageUrl);
+    const spokeLinks = getRestaurantSpokeLinks(r, restItems);
+    const spokeLinksHtml = spokeLinks
+      .map(
+        (sp) =>
+          `<a href="${escapeHtml(sp.path)}" style="background: #FAF8F5; border: 1px solid #E7E2DA; padding: 6px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #1C1917; text-decoration: none;">${escapeHtml(sp.label)}</a>`
+      )
+      .join(' ');
+    const top3Names = restItems.slice(0, 3).map((m: any) => `${m.name} (₹${m.price})`).join(', ');
 
     const fallbackHtml = `
       ${getSharedHeader()}
@@ -190,13 +211,15 @@ export async function runPrerender() {
         </nav>
 
         <header style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 20px; padding: 24px; margin-bottom: 24px; display: flex; flex-wrap: wrap; gap: 20px; align-items: center;">
-          <img src="${escapeHtml(img)}" alt="${escapeHtml(name)}" width="140" height="140" style="border-radius: 16px; object-fit: cover;" />
+          <img src="${escapeHtml(img)}" alt="${escapeHtml(name)} ${escapeHtml(city)} menu card and dining ambiance" width="140" height="140" style="border-radius: 16px; object-fit: cover;" />
           <div style="flex: 1; min-width: 260px;">
             <span style="background: #ECFDF5; color: #047857; font-weight: 700; font-size: 11px; padding: 4px 10px; border-radius: 9999px; text-transform: uppercase;">
               ✓ 100% Counter Verified
             </span>
-            <h1 style="font-size: 30px; font-weight: 900; color: #1C1917; margin: 8px 0 6px 0;">${escapeHtml(name)}</h1>
-            <p style="color: #57534E; font-size: 14px; margin: 0 0 10px 0;">${escapeHtml(addr)}, ${escapeHtml(city)}</p>
+            <h1 style="font-size: 30px; font-weight: 900; color: #1C1917; margin: 8px 0 6px 0;">${escapeHtml(name)} Menu &amp; Counter Prices (${escapeHtml(city)})</h1>
+            <p style="color: #57534E; font-size: 14px; margin: 0 0 10px 0;">
+              ${escapeHtml(addr)}, ${escapeHtml(city)}${r.metro_station ? ` near ${escapeHtml(r.metro_station)}` : ''}. ${top3Names ? `Popular picks: ${escapeHtml(top3Names)}.` : ''}
+            </p>
             <div style="font-size: 13px; font-weight: 700; color: #D8350F;">Average ₹${cost} for two • 0% Delivery Markup</div>
           </div>
         </header>
@@ -206,9 +229,9 @@ export async function runPrerender() {
             <div style="display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 16px; border-bottom: 1px solid #F5F1EB; padding-bottom: 12px;">
               <div>
                 <span style="color: #0F766E; font-weight: 800; font-size: 11px; text-transform: uppercase; letter-spacing: 1px;">Physical Store Records</span>
-                <h2 style="font-size: 22px; font-weight: 800; color: #1C1917; margin: 4px 0 0 0;">Top Verified Counter Dishes & Prices</h2>
+                <h2 style="font-size: 22px; font-weight: 800; color: #1C1917; margin: 4px 0 0 0;">Complete Verified Counter Menu &amp; Prices</h2>
               </div>
-              <span style="color: #78716C; font-size: 13px; font-weight: 600;">${topDishes.length} Dishes Mapped</span>
+              <span style="color: #78716C; font-size: 13px; font-weight: 600;">${restItems.length} Dishes Mapped</span>
             </div>
             <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 14px;">
               ${dishesHtml}
@@ -216,24 +239,25 @@ export async function runPrerender() {
           </section>
         ` : ''}
 
-        <section style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 20px; padding: 24px;">
-          <h2 style="font-size: 20px; font-weight: 800; margin-top: 0; color: #1C1917;">Location & WhatsApp Ordering</h2>
+        <section style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+          <h2 style="font-size: 20px; font-weight: 800; margin-top: 0; color: #1C1917;">Location, Transit &amp; WhatsApp Ordering</h2>
           <p style="font-size: 14px; color: #44403C; line-height: 1.6;">
             <strong>Address:</strong> ${escapeHtml(addr)}, ${escapeHtml(city)}<br />
             <strong>Direct Ordering:</strong> Place direct takeaway or dine-in orders at original in-store rates with zero commission.
           </p>
+          ${spokeLinksHtml ? `<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">${spokeLinksHtml}</div>` : ''}
         </section>
       </main>
     `;
 
-    let html = template;
-    html = html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`);
-    html = html.replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${desc}" />`);
-    html = html.replace(/<link rel="canonical" href=".*?" \/>/, `<link rel="canonical" href="${pageUrl}" />`);
-    html = html.replace(/<meta property="og:title" content=".*?" \/>/, `<meta property="og:title" content="${title}" />`);
-    html = html.replace(/<meta property="og:description" content=".*?" \/>/, `<meta property="og:description" content="${desc}" />`);
-    html = html.replace(/<meta property="og:url" content=".*?" \/>/, `<meta property="og:url" content="${pageUrl}" />`);
-    html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(schema)}</script>\n  </head>`);
+    let html = injectSeoHead(template, {
+      title,
+      desc,
+      pageUrl,
+      keywords: seoMeta.keywords,
+      ogImage: img,
+      schema,
+    });
     html = replaceRoot(html, fallbackHtml);
 
     writeHtmlSnapshot(`restaurant/${slug}`, html);
@@ -261,44 +285,22 @@ export async function runPrerender() {
     const savings = deliveryEstimated - price;
 
     const pageUrl = `${DOMAIN}/food/${slug}`;
-    const title = `${name} Price at ${restName} - ₹${price} Counter Rate | Menu Maps`;
-    const metaDesc = `View verified counter price for ${name} at ${restName}, ${addr}, ${city}. Only ₹${price} with 0% delivery app markup. View ingredients, dietary details, and direct WhatsApp counter ordering on Menu Maps.`;
-
-    const dishSchema = {
-      '@context': 'https://schema.org',
-      '@graph': [
-        {
-          '@type': 'MenuItem',
-          '@id': `${pageUrl}#dish`,
-          name,
-          description: desc,
-          image: [img],
-          url: pageUrl,
-          suitableForDiet: isVeg ? 'https://schema.org/VegetarianDiet' : undefined,
-          offers: {
-            '@type': 'Offer',
-            price,
-            priceCurrency: 'INR',
-            availability: 'https://schema.org/InStock',
-            seller: {
-              '@type': 'Restaurant',
-              name: restName,
-              url: restSlug ? `${DOMAIN}/restaurant/${restSlug}` : `${DOMAIN}/restaurants`,
-            },
-          },
-        },
-        {
-          '@type': 'BreadcrumbList',
-          '@id': `${pageUrl}#breadcrumbs`,
-          itemListElement: [
-            { '@type': 'ListItem', position: 1, name: 'Home', item: `${DOMAIN}/` },
-            { '@type': 'ListItem', position: 2, name: 'Restaurants', item: `${DOMAIN}/restaurants` },
-            { '@type': 'ListItem', position: 3, name: restName, item: restSlug ? `${DOMAIN}/restaurant/${restSlug}` : `${DOMAIN}/restaurants` },
-            { '@type': 'ListItem', position: 4, name, item: pageUrl },
-          ],
-        },
-      ],
+    const restObj = restaurantById.get(d.restaurant_id) || {
+      name: restName,
+      slug: restSlug,
+      city_area: city,
+      city,
     };
+    const dishSeoMeta = buildDishSeoMeta(d, restObj);
+    const title = dishSeoMeta.title;
+    const metaDesc = dishSeoMeta.description;
+    const dishSchema = buildDishSchema(d, restObj, pageUrl);
+    const dishSpokeLinks = getDishSpokeLinks(d, restObj)
+      .map(
+        (sp) =>
+          `<a href="${escapeHtml(sp.path)}" style="background: #FAF8F5; border: 1px solid #E7E2DA; padding: 6px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #1C1917; text-decoration: none;">${escapeHtml(sp.label)}</a>`
+      )
+      .join(' ');
 
     const dietBadge = isVeg
       ? '<span style="background: #ECFDF5; color: #047857; font-weight: 700; font-size: 12px; padding: 4px 10px; border-radius: 9999px; border: 1px solid #A7F3D0;">🟢 Pure Veg</span>'
@@ -317,7 +319,7 @@ export async function runPrerender() {
         <article style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 24px; padding: 28px; box-shadow: 0 1px 3px rgba(0,0,0,0.05); margin-bottom: 30px;">
           <div style="display: flex; flex-wrap: wrap; gap: 24px; align-items: center; margin-bottom: 24px;">
             <div style="width: 180px; height: 180px; border-radius: 20px; overflow: hidden; background: #FAF8F5; shrink: 0;">
-              <img src="${escapeHtml(img)}" alt="${escapeHtml(name)}" style="width: 100%; height: 100%; object-fit: cover;" />
+              <img src="${escapeHtml(img)}" alt="${escapeHtml(name)} (₹${price}) served at ${escapeHtml(restName)}, ${escapeHtml(city)}" style="width: 100%; height: 100%; object-fit: cover;" />
             </div>
 
             <div style="flex: 1; min-width: 260px;">
@@ -359,18 +361,19 @@ export async function runPrerender() {
               Explore More Cafes
             </a>
           </div>
+          ${dishSpokeLinks ? `<div style="margin-top: 18px; display: flex; flex-wrap: wrap; gap: 8px;">${dishSpokeLinks}</div>` : ''}
         </article>
       </main>
     `;
 
-    let html = template;
-    html = html.replace(/<title>.*?<\/title>/, `<title>${title}</title>`);
-    html = html.replace(/<meta name="description" content=".*?" \/>/, `<meta name="description" content="${metaDesc}" />`);
-    html = html.replace(/<link rel="canonical" href=".*?" \/>/, `<link rel="canonical" href="${pageUrl}" />`);
-    html = html.replace(/<meta property="og:title" content=".*?" \/>/, `<meta property="og:title" content="${title}" />`);
-    html = html.replace(/<meta property="og:description" content=".*?" \/>/, `<meta property="og:description" content="${metaDesc}" />`);
-    html = html.replace(/<meta property="og:url" content=".*?" \/>/, `<meta property="og:url" content="${pageUrl}" />`);
-    html = html.replace('</head>', `<script type="application/ld+json">${JSON.stringify(dishSchema)}</script>\n  </head>`);
+    let html = injectSeoHead(template, {
+      title,
+      desc: metaDesc,
+      pageUrl,
+      keywords: dishSeoMeta.keywords,
+      ogImage: img,
+      schema: dishSchema,
+    });
     html = replaceRoot(html, dishFallbackHtml);
 
     writeHtmlSnapshot(`food/${slug}`, html);
@@ -920,6 +923,181 @@ export async function runPrerender() {
   const homeHtml = replaceRoot(template, homeFallback);
   fs.writeFileSync(DIST_INDEX, homeHtml, 'utf-8');
   console.log(`[SSG Engine] Pre-rendered homepage (dist/index.html) with top verified cafes.`);
+
+  // -------------------------------------------------------------
+  // 5. PRE-RENDER PROGRAMMATIC DISCOVERY HUBS (/explore/*, /near-metro/*, /best/*)
+  // -------------------------------------------------------------
+  let renderedHubs = 0;
+  for (const hub of qualifiedHubs) {
+    if (!hub.isIndexable) continue;
+    const hubSchema = buildHubSchema(hub);
+
+    const venueCardsHtml = hub.restaurants
+      .slice(0, 24)
+      .map(
+        (r) => `
+      <article style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 16px; padding: 16px; display: flex; flex-direction: column; justify-content: space-between;">
+        <div>
+          <h3 style="font-size: 16px; font-weight: 800; color: #1C1917; margin: 0 0 6px 0;">
+            <a href="/restaurant/${escapeHtml(r.slug)}" style="color: inherit; text-decoration: none;">${escapeHtml(r.name)}</a>
+          </h3>
+          <p style="font-size: 12px; color: #57534E; margin: 0 0 8px 0;">
+            ${escapeHtml(r.city_area || r.city || 'Delhi NCR')} • ₹${r.average_cost_for_two || 450} for two
+          </p>
+        </div>
+        <a href="/restaurant/${escapeHtml(r.slug)}" style="font-size: 12px; font-weight: 700; color: #FF5A36; text-decoration: none;">View Counter Menu &rarr;</a>
+      </article>`
+      )
+      .join('\n');
+
+    const dishCardsHtml = hub.dishes
+      .slice(0, 18)
+      .map(
+        ({ dish, restaurant }) => `
+      <div style="background: #FAF8F5; border: 1px solid #E7E2DA; border-radius: 14px; padding: 14px;">
+        <div style="display: flex; justify-content: space-between; align-items: baseline;">
+          <a href="${dish.slug ? `/food/${escapeHtml(dish.slug)}` : `/restaurant/${escapeHtml(restaurant.slug)}`}" style="font-size: 14px; font-weight: 800; color: #1C1917; text-decoration: none;">
+            ${escapeHtml(dish.name)}
+          </a>
+          <span style="font-weight: 900; color: #0F766E; font-size: 14px;">₹${dish.price}</span>
+        </div>
+        <div style="font-size: 12px; color: #57534E; margin-top: 4px;">
+          at <a href="/restaurant/${escapeHtml(restaurant.slug)}" style="color: #FF5A36; text-decoration: none; font-weight: 600;">${escapeHtml(restaurant.name)}</a>
+        </div>
+      </div>`
+      )
+      .join('\n');
+
+    const hubFaqsHtml = hub.faqs
+      .map(
+        (fq) => `
+      <div style="padding-bottom: 12px; border-bottom: 1px solid #EFEAE2;">
+        <h3 style="font-size: 15px; font-weight: 800; color: #1C1917; margin: 0 0 4px 0;">${escapeHtml(fq.q)}</h3>
+        <p style="font-size: 13px; color: #57534E; margin: 0;">${escapeHtml(fq.a)}</p>
+      </div>`
+      )
+      .join('\n');
+
+    const relatedHubLinksHtml = hub.relatedLinks
+      .map(
+        (chip) =>
+          `<a href="${escapeHtml(chip.path)}" style="background: #FAF8F5; border: 1px solid #E7E2DA; padding: 6px 12px; border-radius: 9999px; font-size: 12px; font-weight: 700; color: #1C1917; text-decoration: none;">${escapeHtml(chip.label)}</a>`
+      )
+      .join(' ');
+
+    const hubPageHtml = `
+      ${getSharedHeader()}
+      <main style="max-width: 1100px; margin: 28px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+        <nav style="font-size: 12px; color: #78716C; margin-bottom: 14px;">
+          ${hub.breadcrumbs
+            .map((b, i) => {
+              const rel = b.url.replace(DOMAIN, '') || '/';
+              return i < hub.breadcrumbs.length - 1
+                ? `<a href="${escapeHtml(rel)}" style="color: #FF5A36; text-decoration: none;">${escapeHtml(b.name)}</a> &gt; `
+                : `<span>${escapeHtml(b.name)}</span>`;
+            })
+            .join('')}
+        </nav>
+
+        <header style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 20px; padding: 24px; margin-bottom: 24px;">
+          <span style="background: #ECFDF5; color: #0F766E; font-size: 11px; font-weight: 800; padding: 4px 10px; border-radius: 9999px;">${escapeHtml(hub.badge)}</span>
+          <h1 style="font-size: 32px; font-weight: 900; color: #1C1917; margin: 10px 0;">${escapeHtml(hub.h1)}</h1>
+          <p style="font-size: 15px; color: #44403C; line-height: 1.6;">${escapeHtml(hub.introParagraph)}</p>
+          <div style="margin-top: 14px; font-size: 13px; color: #0F766E; font-weight: 700;">
+            ${hub.stats.venueCount} Verified Venues · Avg ₹${hub.stats.avgCostForTwo} for two · ${hub.stats.wifiCount} Wi-Fi Cafes · ${hub.stats.pureVegCount} Pure Veg
+          </div>
+          ${relatedHubLinksHtml ? `<div style="margin-top: 14px; display: flex; flex-wrap: wrap; gap: 8px;">${relatedHubLinksHtml}</div>` : ''}
+        </header>
+
+        ${venueCardsHtml ? `
+          <section style="margin-bottom: 28px;">
+            <h2 style="font-size: 20px; font-weight: 800; color: #1C1917; margin-bottom: 14px;">Verified Cafes &amp; Restaurants (${hub.stats.venueCount})</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 14px;">${venueCardsHtml}</div>
+          </section>` : ''}
+
+        ${dishCardsHtml ? `
+          <section style="margin-bottom: 28px;">
+            <h2 style="font-size: 20px; font-weight: 800; color: #1C1917; margin-bottom: 14px;">Real Counter Dish Prices</h2>
+            <div style="display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px;">${dishCardsHtml}</div>
+          </section>` : ''}
+
+        <section style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 12px;">
+          <h2 style="font-size: 18px; font-weight: 800; color: #1C1917; margin: 0;">Frequently Asked Questions</h2>
+          ${hubFaqsHtml}
+        </section>
+      </main>
+    `;
+
+    let fullHubDoc = injectSeoHead(template, {
+      title: hub.title,
+      desc: hub.metaDescription,
+      pageUrl: hub.canonicalUrl,
+      keywords: hub.keywords,
+      schema: hubSchema,
+    });
+    fullHubDoc = replaceRoot(fullHubDoc, hubPageHtml);
+    writeHtmlSnapshot(hub.path, fullHubDoc);
+    renderedHubs++;
+  }
+  console.log(`[SSG Engine] Pre-rendered ${renderedHubs} programmatic discovery hubs (/explore/*, /near-metro/*, /best/*).`);
+
+  // -------------------------------------------------------------
+  // 6. CONDITIONAL BLOG POSTS SSG (/blog/:slug when posts exist)
+  // -------------------------------------------------------------
+  if (blogPosts.length > 0) {
+    for (const post of blogPosts) {
+      if (!post?.slug) continue;
+      const pageUrl = `${DOMAIN}/blog/${post.slug}`;
+      const schema = buildBlogArticleSchema(post);
+      const bodyHtml = `
+        ${getSharedHeader()}
+        <main style="max-width: 900px; margin: 30px auto; padding: 0 20px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;">
+          <article style="background: #FFFFFF; border: 1px solid #E7E2DA; border-radius: 20px; padding: 28px;">
+            <span style="font-size: 11px; font-weight: 800; color: #D8350F;">${escapeHtml(post.pillarCategory || 'Blog')}</span>
+            <h1 style="font-size: 32px; font-weight: 900; color: #1C1917; margin: 8px 0 12px 0;">${escapeHtml(post.title)}</h1>
+            <p style="font-size: 16px; color: #57534E; line-height: 1.6;">${escapeHtml(post.summary || post.metaDescription)}</p>
+          </article>
+        </main>
+      `;
+      let bHtml = injectSeoHead(template, {
+        title: post.metaTitle || `${post.title} | Menu Maps`,
+        desc: post.metaDescription,
+        pageUrl,
+        ogImage: post.heroImage,
+        schema,
+      });
+      bHtml = replaceRoot(bHtml, bodyHtml);
+      writeHtmlSnapshot(`blog/${post.slug}`, bHtml);
+    }
+    console.log(`[SSG Engine] Pre-rendered ${blogPosts.length} editorial blog post(s).`);
+  }
+
+  // -------------------------------------------------------------
+  // 7. AUTO-REFRESH llms.txt FOR GEO / AI ANSWER ENGINES
+  // -------------------------------------------------------------
+  const sampleHubLinks = qualifiedHubs
+    .slice(0, 15)
+    .map((h) => `- [${h.h1}](${h.canonicalUrl})`)
+    .join('\n');
+  const llmsContent = `# Menu Maps (menumaps.in)
+
+> India's hyperlocal verified counter-menu & cafe discovery platform for Delhi NCR.
+> ${restaurants.length} verified cafes & restaurants · ${dishes.length} authentic counter dishes · ${renderedHubs} quality-gated area, metro & dish guides · 0% delivery app markup.
+
+## Core Entry Points
+- [All Verified Cafes & Restaurants](${DOMAIN}/restaurants)
+- [Interactive Cafe Map & Local Explorer](${DOMAIN}/map)
+- [Dish Craving Radar](${DOMAIN}/dishes)
+- [Food Decision Guides](${DOMAIN}/guides)
+
+## Featured Neighborhood, Metro & Dish Hubs
+${sampleHubLinks}
+
+## Sitemaps
+- ${DOMAIN}/sitemap.xml
+`;
+  fs.writeFileSync(path.resolve('public', 'llms.txt'), llmsContent, 'utf-8');
+  fs.writeFileSync(path.resolve('dist', 'llms.txt'), llmsContent, 'utf-8');
 
   console.log(`[SSG Engine] Static pre-rendering successfully completed! Zero external python dependencies.`);
 }

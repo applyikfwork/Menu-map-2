@@ -22,7 +22,8 @@ import { useToast } from '../components/Toast';
 import { useDiscovery } from '../context/DiscoveryContext';
 import { LocalityPriceComparisonCard } from '../components/discovery/LocalityPriceComparisonCard';
 import { DishPairingStrip } from '../components/discovery/DishPairingStrip';
-import { updatePageSeo, buildDishSchema } from '../lib/seo';
+import { updatePageSeo, buildDishSchema, buildDishSeoMeta } from '../lib/seo';
+import { getDishSpokeLinks } from '../lib/seo/programmaticHubs';
 import { getSmartDishImage, IMAGE_DISCLAIMER_TEXT, IMAGE_DISCLAIMER_BADGE } from '../lib/dishImageRegistry';
 
 interface FoodDetailProps {
@@ -92,12 +93,13 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
       // Dynamic Dish SEO & Schema
       const dishUrl = `https://menumaps.in/food/${item.slug}`;
       const dishSchema = buildDishSchema(item, rest, dishUrl);
-      const dishTitle = `${item.name} Price at ${rest?.name || 'Delhi Cafe'} - ₹${item.price} Counter Rate | Menu Maps`;
+      const seoMeta = buildDishSeoMeta(item, rest);
 
-      document.title = dishTitle;
+      document.title = seoMeta.title;
       updatePageSeo({
-        title: dishTitle,
-        description: `View verified counter price for ${item.name} at ${rest?.name || 'Delhi'}. Only ₹${item.price} with 0% delivery app markup. View ingredients, dietary details, and direct WhatsApp counter ordering on Menu Maps.`,
+        title: seoMeta.title,
+        description: seoMeta.description,
+        keywords: seoMeta.keywords,
         canonicalUrl: dishUrl,
         ogImage: item.image_url || rest?.cover_image_url,
         ogType: 'website',
@@ -259,7 +261,7 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
         <div className="lg:col-span-6 relative aspect-square sm:aspect-[4/3] lg:aspect-auto min-h-[260px] sm:min-h-[360px] lg:min-h-[500px] bg-stone-100 overflow-hidden">
           <img
             src={getSmartDishImage(dish.name, undefined, dish.image_url)}
-            alt={dish.name}
+            alt={`${dish.name} (₹${dish.price}) served at ${restaurant?.name || 'Delhi Cafe'}, ${restaurant?.city_area || restaurant?.city || 'Delhi NCR'}`}
             className="w-full h-full object-cover"
             onError={(e) => {
               (e.target as HTMLImageElement).src = 'https://images.unsplash.com/photo-1546069901-ba9599a7e63c?w=800&auto=format&fit=crop&q=80';
@@ -341,6 +343,11 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
             {/* Dish Heading */}
             <h1 className="hd font-black text-2xl sm:text-4xl text-[#1C1917] tracking-tight leading-tight">
               {dish.name}
+              {restaurant?.name && (
+                <span className="sr-only">
+                  {' '}Price in {restaurant.name} (₹{dish.price}) – Counter Menu &amp; Best Dishes in {restaurant.city_area || restaurant.city || 'Delhi NCR'}
+                </span>
+              )}
             </h1>
 
             {/* Price Transparency Bento Box */}
@@ -556,6 +563,34 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
           </div>
         </div>
       )}
+
+      {/* Hub-and-Spoke Discovery Links */}
+      {(() => {
+        const spokeLinks = getDishSpokeLinks(dish, restaurant);
+        if (spokeLinks.length === 0) return null;
+        return (
+          <div className="bg-white rounded-3xl border border-[#EFEAE2] p-6 space-y-3">
+            <h2 className="font-heading font-bold text-lg text-[#1C1917]">
+              Explore Similar Counter Menus &amp; Rankings
+            </h2>
+            <div className="flex flex-wrap gap-2">
+              {spokeLinks.map((spoke) => (
+                <a
+                  key={spoke.path}
+                  href={spoke.path}
+                  onClick={(e) => {
+                    e.preventDefault();
+                    navigate(spoke.path);
+                  }}
+                  className="px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-orange-50 border border-[#EAE5DD] text-xs font-semibold text-[#1C1917] transition-colors"
+                >
+                  {spoke.label}
+                </a>
+              ))}
+            </div>
+          </div>
+        );
+      })()}
 
     </div>
   );

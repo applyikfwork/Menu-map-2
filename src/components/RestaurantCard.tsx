@@ -79,7 +79,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
         <div className="relative w-[98px] h-[104px] sm:w-[116px] sm:h-[112px] rounded-[12px] overflow-hidden bg-stone-100 shrink-0">
           <img
             src={restaurant.cover_image_url}
-            alt={restaurant.name}
+            alt={`${restaurant.name} counter menu and dining photos in ${localityText}`}
             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"
             loading="lazy"
             onError={(e) => {
@@ -179,7 +179,7 @@ export const RestaurantCard: React.FC<RestaurantCardProps> = ({
       <div className="relative aspect-[16/10] overflow-hidden bg-stone-100">
         <img
           src={restaurant.cover_image_url}
-          alt={restaurant.name}
+          alt={`${restaurant.name} verified menu and cafe photos in ${localityText}`}
           className="w-full h-full object-cover group-hover:scale-[1.04] transition-transform duration-500 ease-out"
           loading="lazy"
           onError={(e) => {

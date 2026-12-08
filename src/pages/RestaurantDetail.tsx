@@ -60,7 +60,8 @@ import { isBookmarked, toggleBookmark } from '../lib/bookmarks';
 import { RestaurantCard } from '../components/RestaurantCard';
 import { WhatsAppOrderDrawer, CartItem } from '../components/WhatsAppOrderDrawer';
 import { TableQrScannerModal } from '../components/restaurant/TableQrScannerModal';
-import { updatePageSeo, buildRestaurantSchema } from '../lib/seo';
+import { updatePageSeo, buildRestaurantSchema, buildRestaurantSeoMeta } from '../lib/seo';
+import { getRestaurantSpokeLinks, findNearestAreaHub } from '../lib/seo/programmaticHubs';
 import { useToast } from '../components/Toast';
 import { useDiscovery } from '../context/DiscoveryContext';
 import { useLocationContext } from '../context/LocationContext';
@@ -426,10 +427,12 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       // SEO & AEO Graph
       const pageUrl = `https://menumaps.in/restaurant/${rest.slug}`;
       const restaurantSchema = buildRestaurantSchema(rest, cats, items, pageUrl);
+      const seoMeta = buildRestaurantSeoMeta(rest, items);
 
       updatePageSeo({
-        title: `${rest.name} Menu, Prices & Photos | ${rest.city_area || rest.city} | Menu Maps`,
-        description: `Explore ${rest.name} in ${rest.city_area || rest.city}. View live digital menu with verified prices, dish photos, address (${rest.address_line1}), opening timings, and 0% commission direct WhatsApp ordering.`,
+        title: seoMeta.title,
+        description: seoMeta.description,
+        keywords: seoMeta.keywords,
         canonicalUrl: pageUrl,
         ogImage: rest.cover_image_url,
         ogType: 'restaurant',
@@ -729,7 +732,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
           <div className="w-full h-[240px] sm:h-[340px] lg:h-[400px] overflow-hidden relative">
             <img
               src={restaurant.cover_image_url || 'https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?w=1200&auto=format&fit=crop&q=80'}
-              alt={`${restaurant.name} ambiance and facade`}
+              alt={`${restaurant.name} ${restaurant.city_area || restaurant.city || 'Delhi NCR'} menu, dining ambiance and facade`}
               className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
               loading="eager"
               onError={(e) => {
@@ -815,6 +818,9 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 <div className="flex flex-wrap items-center gap-2">
                   <h1 className="hd text-2xl sm:text-4xl font-bold text-[#1C1917] tracking-tight">
                     {restaurant.name}
+                    <span className="sr-only">
+                      {' '}Menu with Price – {restaurant.city_area || restaurant.city} Full Dine-In Card &amp; Timings
+                    </span>
                   </h1>
 
                   {/* Badges grouped with the name */}
@@ -847,9 +853,16 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                   )}
                 </div>
 
-                {/* Subtitle / Cuisine tags */}
+                {/* Subtitle / First-100-Words Context Strip */}
                 <p className="text-[#6B6560] text-sm sm:text-[15px] leading-relaxed">
                   {restaurant.short_description || `${restaurant.cuisine_types?.join(' · ') || 'Multi-Cuisine Cafe'} in ${restaurant.city}`}
+                  {menuItems.length > 0 && (
+                    <span className="block mt-1 text-xs text-stone-500">
+                      Counter menu verified in {restaurant.city_area || restaurant.city || 'Delhi NCR'}
+                      {restaurant.metro_station ? ` near ${restaurant.metro_station}` : ''} · Average ₹{restaurant.average_cost_for_two || 450} for two
+                      {menuItems.slice(0, 3).length > 0 ? ` · Bestsellers: ${menuItems.slice(0, 3).map((m) => `${m.name} (₹${m.price})`).join(', ')}` : ''}.
+                    </span>
+                  )}
                 </p>
               </div>
             </div>
@@ -1338,7 +1351,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                               >
                                 <img
                                   src={dishImage}
-                                  alt={item.name}
+                                  alt={`${item.name} (₹${item.price}) served at ${restaurant.name}, ${restaurant.city_area || restaurant.city || 'Delhi NCR'}`}
                                   className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                                   loading="lazy"
                                   onError={(e) => {
@@ -1786,7 +1799,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                 <RestaurantCard
                   key={simRest.id}
                   restaurant={simRest}
-                  onClick={() => navigate(`/${simRest.slug}`)}
+                  onClick={() => navigate(`/restaurant/${simRest.slug}`)}
                   userDistanceKm={simDist}
                   userCoords={userCoords}
                 />
@@ -1795,6 +1808,43 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
           </div>
         </section>
       )}
+
+      {/* ========================================================
+          4.5. HUB-AND-SPOKE SEO INTERNAL LINKING MODULE
+      ======================================================== */}
+      {(() => {
+        const spokeLinks = getRestaurantSpokeLinks(restaurant, menuItems);
+        const areaHub = findNearestAreaHub(restaurant);
+        return (
+          <section className="max-w-[1280px] mx-auto px-4 sm:px-8 pb-16">
+            <div className="bg-white rounded-3xl border border-[#EAE5DD] p-6 sm:p-8 space-y-4">
+              <div>
+                <div className="text-[11px] font-extrabold uppercase tracking-wider text-[#0F766E]">
+                  Explore Nearby Counter Guides
+                </div>
+                <h2 className="hd text-xl sm:text-2xl font-bold text-[#1C1917] mt-0.5">
+                  More Cafes, Menus &amp; Dishes Around {areaHub.shortName}
+                </h2>
+              </div>
+              <div className="flex flex-wrap gap-2.5">
+                {spokeLinks.map((spoke) => (
+                  <a
+                    key={spoke.path}
+                    href={spoke.path}
+                    onClick={(e) => {
+                      e.preventDefault();
+                      navigate(spoke.path);
+                    }}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-[#FAF8F5] hover:bg-orange-50 border border-[#EAE5DD] hover:border-[#FF5A36]/40 text-xs font-semibold text-[#1C1917] transition-colors"
+                  >
+                    <span>{spoke.label}</span>
+                  </a>
+                ))}
+              </div>
+            </div>
+          </section>
+        );
+      })()}
 
       {/* Modals (Lazy Loaded) */}
       <React.Suspense fallback={null}>

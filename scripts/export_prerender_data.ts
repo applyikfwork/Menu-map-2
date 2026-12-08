@@ -1,5 +1,7 @@
 import { generateSeedData } from '../src/lib/seedData';
 import { FOOD_GUIDES } from '../src/data/foodGuidesData';
+import { BLOG_POSTS } from '../src/data/blogRegistry';
+import { buildAllQualifiedHubs } from '../src/lib/seo/programmaticHubs';
 import fs from 'fs';
 import path from 'path';
 
@@ -42,12 +44,28 @@ for (const dish of data.menuItems) {
   dishesByRestaurantId.get(dish.restaurant_id)!.push(dish);
 }
 
+// Group categories by restaurant_id for complete MenuSection schema
+const categoriesByRestaurantId = new Map<string, any[]>();
+for (const cat of data.categories || []) {
+  if (!categoriesByRestaurantId.has(cat.restaurant_id)) {
+    categoriesByRestaurantId.set(cat.restaurant_id, []);
+  }
+  categoriesByRestaurantId.get(cat.restaurant_id)!.push(cat);
+}
+
+const uniqueRestaurants = Array.from(restaurantsBySlug.values());
+const uniqueDishes = Array.from(dishesBySlug.values());
+const { qualifiedHubs } = buildAllQualifiedHubs(uniqueRestaurants, data.menuItems);
+
 const payload = {
-  restaurants: Array.from(restaurantsBySlug.values()),
-  dishes: Array.from(dishesBySlug.values()),
+  restaurants: uniqueRestaurants,
+  dishes: uniqueDishes,
   dishes_by_restaurant: Object.fromEntries(dishesByRestaurantId),
+  categories_by_restaurant: Object.fromEntries(categoriesByRestaurantId),
   food_guides: FOOD_GUIDES,
   area_guides: [],
+  qualified_hubs: qualifiedHubs,
+  blog_posts: BLOG_POSTS,
 };
 
 fs.mkdirSync('dist', { recursive: true });
@@ -57,3 +75,5 @@ console.log(`Successfully exported data for pre-rendering:`);
 console.log(`  - Unique Restaurants: ${payload.restaurants.length}`);
 console.log(`  - Unique Dishes: ${payload.dishes.length}`);
 console.log(`  - Food Decision Guides: ${payload.food_guides.length}`);
+console.log(`  - Qualified Programmatic Hubs: ${payload.qualified_hubs.length}`);
+console.log(`  - Published Blog Posts: ${payload.blog_posts.length}`);
