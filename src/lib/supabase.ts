@@ -135,6 +135,30 @@ export function getSupabaseClient(): SupabaseClient | null {
   return supabaseInstance;
 }
 
+/**
+ * Paginated Supabase reader that bypasses PostgREST's default 1,000-row cap.
+ */
+async function fetchAllSupabaseRows<T>(
+  supabase: SupabaseClient,
+  table: string,
+  configure?: (query: any) => any
+): Promise<T[]> {
+  const allRows: T[] = [];
+  const pageSize = 1000;
+  let from = 0;
+  while (true) {
+    let q = supabase.from(table).select('*');
+    if (configure) q = configure(q);
+    const { data, error } = await q.range(from, from + pageSize - 1);
+    if (error) throw error;
+    if (!data || data.length === 0) break;
+    allRows.push(...(data as T[]));
+    if (data.length < pageSize) break;
+    from += pageSize;
+  }
+  return allRows;
+}
+
 import { enrichRestaurant, enrichMenuItem } from './restaurantEnricher';
 import { getSmartDishImage } from './dishImageRegistry';
 import { isSyntheticPlaceholderPhone, isLandlinePhone } from './phoneUtils';
@@ -600,17 +624,11 @@ export const api = {
 
     if (supabase) {
       try {
-        let query = supabase.from('restaurants').select('*');
-        if (activeOnly) query = query.eq('is_active', true);
-        const { data, error } = await query.order('rating_avg', { ascending: false });
-        if (!error && data && data.length > 0) {
-          const cloudRests = data as Restaurant[];
-          // Merge: cloud restaurants override local by ID, but retain all local seeded restaurants (like Batch 3) not yet in cloud!
-          const cloudIdSet = new Set(cloudRests.map((r) => r.id));
-          const missingFromCloud = localList.filter((r) => !cloudIdSet.has(r.id) && (!activeOnly || r.is_active));
-          result = [...cloudRests, ...missingFromCloud];
-          // Cache verified merged restaurants to local table for offline speed
-          saveTable('restaurants', result);
+        const cloudRests = await fetchAllSupabaseRows<Restaurant>(supabase, 'restaurants', (q) =>
+          (activeOnly ? q.eq('is_active', true) : q).order('rating_avg', { ascending: false })
+        );
+        if (cloudRests.length > 0) {
+          result = cloudRests;
         }
       } catch (e) {
         console.warn('Supabase fetch failed, falling back to local DB:', e);
@@ -1040,24 +1058,24 @@ export const api = {
     const supabase = getSupabaseClient();
     if (supabase) {
       try {
-        let query = supabase.from('menu_items').select('*');
         if (restaurantId) {
-          query = query.eq('restaurant_id', restaurantId);
-          const { data, error } = await query.order('sort_order', { ascending: true });
-          if (!error && data && data.length > 0) {
-            return data.map((i: any) => enrichMenuItem(i));
+          const data = await fetchAllSupabaseRows<MenuItem>(supabase, 'menu_items', (q) =>
+            q.eq('restaurant_id', restaurantId).order('sort_order', { ascending: true })
+          );
+          if (data.length > 0) {
+            return data.map((i) => enrichMenuItem(i));
           }
         } else {
-          const { data, error } = await query.order('sort_order', { ascending: true });
-          if (!error && data && data.length > 0) {
-            const cloudItems = data.map((i: any) => enrichMenuItem(i));
-            const cloudItemIds = new Set(cloudItems.map((i) => i.id));
-            const local = loadTable<MenuItem>('menu_items');
-            const missing = local.filter((i) => !cloudItemIds.has(i.id));
-            return [...cloudItems, ...missing].sort((a, b) => a.sort_order - b.sort_order);
+          const data = await fetchAllSupabaseRows<MenuItem>(supabase, 'menu_items', (q) =>
+            q.order('sort_order', { ascending: true })
+          );
+          if (data.length > 0) {
+            return data.map((i) => enrichMenuItem(i));
           }
         }
-      } catch (e) {}
+      } catch (e) {
+        console.warn('Supabase fetch menu_items failed, using local fallback:', e);
+      }
     }
 
     if (restaurantId) {

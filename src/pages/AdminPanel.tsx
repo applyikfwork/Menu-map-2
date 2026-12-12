@@ -1684,13 +1684,68 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                 </p>
               </div>
 
-              <button
-                onClick={handleOpenAddRestaurant}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-md transition-all self-start sm:self-center"
-              >
-                <Plus className="w-4 h-4" />
-                <span>Add Restaurant</span>
-              </button>
+              <div className="flex flex-wrap items-center gap-2 self-start sm:self-center">
+                <button
+                  type="button"
+                  onClick={() => {
+                    const headers = [
+                      'id',
+                      'name',
+                      'slug',
+                      'city',
+                      'address_line1',
+                      'phone',
+                      'whatsapp_number',
+                      'average_cost_for_two',
+                      'rating_avg',
+                      'google_maps_url',
+                      'latitude',
+                      'longitude',
+                      'is_active',
+                    ];
+                    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                    const rows = restaurants.map((r) =>
+                      [
+                        r.id,
+                        r.name,
+                        r.slug,
+                        r.city,
+                        r.address_line1,
+                        r.phone,
+                        r.whatsapp_number,
+                        r.average_cost_for_two,
+                        r.rating_avg,
+                        r.google_maps_url,
+                        r.latitude,
+                        r.longitude,
+                        r.is_active,
+                      ]
+                        .map(esc)
+                        .join(',')
+                    );
+                    const csvContent = [headers.join(','), ...rows].join('\n');
+                    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = `menumaps-cloud-backup-${new Date().toISOString().slice(0, 10)}.csv`;
+                    a.click();
+                    URL.revokeObjectURL(url);
+                  }}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-stone-100 hover:bg-stone-200 text-slate-700 font-bold text-xs border border-stone-200 transition-all cursor-pointer"
+                  title="Download a live Supabase CSV backup (save into archive/csv/)"
+                >
+                  <Download className="w-4 h-4" />
+                  <span>Export Cloud CSV Backup</span>
+                </button>
+                <button
+                  onClick={handleOpenAddRestaurant}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-bold text-xs shadow-md transition-all"
+                >
+                  <Plus className="w-4 h-4" />
+                  <span>Add Restaurant</span>
+                </button>
+              </div>
             </div>
 
             {restaurants.length > 0 ? (
