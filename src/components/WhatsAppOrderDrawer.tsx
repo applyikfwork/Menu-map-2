@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { Restaurant, MenuItem } from '../types/database';
 import { useToast } from './Toast';
+import { resolveRestaurantContact, getSafeWhatsAppHref } from '../lib/phoneUtils';
 
 export interface CartItem {
   item: MenuItem;
@@ -63,9 +64,7 @@ export const WhatsAppOrderDrawer: React.FC<WhatsAppOrderDrawerProps> = ({
   // Per person calculation
   const perPersonAmount = Math.round(totalAmount / splitCount);
 
-  // Target WhatsApp number: restaurant whatsapp_number or phone
-  const rawNumber = restaurant.whatsapp_number || restaurant.phone || '';
-  const sanitizedNumber = rawNumber.replace(/\D/g, '');
+  const venueContact = resolveRestaurantContact(restaurant);
 
   // High-margin pairing candidates not in cart
   const pairingCandidates = React.useMemo(() => {
@@ -157,16 +156,16 @@ export const WhatsAppOrderDrawer: React.FC<WhatsAppOrderDrawerProps> = ({
 
     message += `\n_Ordered at authentic counter rates with 0% app markup via Menu Map_`;
 
-    if (!sanitizedNumber || sanitizedNumber.length < 7) {
-      showToast('This cafe has not added a direct WhatsApp or phone number yet.', 'error');
+    const whatsappUrl = getSafeWhatsAppHref(venueContact.whatsappDigits, message);
+    if (!whatsappUrl) {
+      showToast(
+        venueContact.isLandlineOnly
+          ? `This cafe only has a landline (${venueContact.callPhone}). Please call them directly!`
+          : 'This cafe has not added a verified mobile WhatsApp number yet.',
+        'error'
+      );
       return;
     }
-    const targetWaPhone =
-      sanitizedNumber.length === 10
-        ? `91${sanitizedNumber}`
-        : sanitizedNumber;
-    const encoded = encodeURIComponent(message);
-    const whatsappUrl = `https://wa.me/${targetWaPhone}?text=${encoded}`;
 
     window.open(whatsappUrl, '_blank', 'noopener,noreferrer');
   };
@@ -534,7 +533,7 @@ export const WhatsAppOrderDrawer: React.FC<WhatsAppOrderDrawerProps> = ({
             </button>
 
             <p className="text-[10px] text-center text-stone-400">
-              Sends itemized order directly to registered venue {sanitizedNumber ? `(+${sanitizedNumber})` : ''}
+              Sends itemized order directly to registered venue {venueContact.whatsappDigits ? `(+${venueContact.whatsappDigits})` : ''}
             </p>
           </div>
         )}

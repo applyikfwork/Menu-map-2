@@ -60,6 +60,7 @@ import { SystemIntelVault } from '../components/admin/SystemIntelVault';
 import { SeoCommandCenter } from '../components/admin/SeoCommandCenter';
 import { DelhiExpansionCenter } from '../components/admin/DelhiExpansionCenter';
 import { updatePageSeo } from '../lib/seo';
+import { resolveRestaurantContact } from '../lib/phoneUtils';
 import { 
   Restaurant, 
   MenuCategory, 
@@ -1757,6 +1758,37 @@ export const AdminPanel: React.FC<AdminPanelProps> = ({ navigate }) => {
                           </td>
                           <td className="px-5 py-4 text-right">
                             <div className="flex items-center justify-end gap-2">
+                              {(() => {
+                                const contact = resolveRestaurantContact(rest);
+                                if (contact.hasVerifiedWhatsApp) {
+                                  return (
+                                    <span
+                                      className="px-2 py-1 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-700 font-bold text-[10px] inline-flex items-center gap-1"
+                                      title={`WhatsApp verified: ${contact.whatsappPhoneDisplay}`}
+                                    >
+                                      WA
+                                    </span>
+                                  );
+                                }
+                                if (contact.hasVerifiedCall) {
+                                  return (
+                                    <span
+                                      className="px-2 py-1 rounded-lg bg-amber-50 border border-amber-200 text-amber-700 font-bold text-[10px] inline-flex items-center gap-1"
+                                      title={`Call-only number: ${contact.callPhone}`}
+                                    >
+                                      Call
+                                    </span>
+                                  );
+                                }
+                                return (
+                                  <span
+                                    className="px-2 py-1 rounded-lg bg-stone-100 border border-stone-200 text-stone-500 font-bold text-[10px] inline-flex items-center gap-1"
+                                    title="No verified phone or WhatsApp saved"
+                                  >
+                                    No Phone
+                                  </span>
+                                );
+                              })()}
                               {rest.google_maps_url && /^https?:\/\//i.test(rest.google_maps_url) ? (
                                 <a
                                   href={rest.google_maps_url}

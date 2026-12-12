@@ -24,6 +24,7 @@ import { LocalityPriceComparisonCard } from '../components/discovery/LocalityPri
 import { DishPairingStrip } from '../components/discovery/DishPairingStrip';
 import { updatePageSeo, buildDishSchema, buildDishSeoMeta } from '../lib/seo';
 import { getDishSpokeLinks } from '../lib/seo/programmaticHubs';
+import { resolveRestaurantContact, getSafeWhatsAppHref } from '../lib/phoneUtils';
 import { getSmartDishImage, IMAGE_DISCLAIMER_TEXT, IMAGE_DISCLAIMER_BADGE } from '../lib/dishImageRegistry';
 
 interface FoodDetailProps {
@@ -411,34 +412,33 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
 
           {/* Action CTAs */}
           <div className="space-y-3 pt-6 border-t border-[#EFEAE2]">
-            {restaurant && (restaurant.whatsapp_number || restaurant.phone) && (
-              <button
-                onClick={() => {
-                  const rawNum = restaurant.whatsapp_number || restaurant.phone || '';
-                  const num = rawNum.replace(/\D/g, '');
-                  const liveUrl = window.location.href;
-                  let msg = `🍽️ *ORDER REQUEST via Menu Maps*\n`;
-                  msg += `━━━━━━━━━━━━━━━━━━━━━\n`;
-                  msg += `📍 *Restaurant:* ${restaurant.name}\n`;
-                  msg += `🍽️ *Dish:* ${dish.name} (₹${dish.price})\n`;
-                  msg += `🔗 *Live Menu Link:* ${liveUrl}\n`;
-                  msg += `━━━━━━━━━━━━━━━━━━━━━\n\n`;
-                  msg += `Hello! I would like to order:\n`;
-                  msg += `• 1x *${dish.name}* (₹${dish.price})\n\n`;
-                  msg += `Please confirm availability & delivery/dine-in timing.\n\n`;
-                  msg += `_Powered by Menu Maps (0% App Markup)_`;
-                  const encoded = encodeURIComponent(msg);
-                  const waUrl = num
-                    ? `https://wa.me/${num.startsWith('91') ? num : '91' + num}?text=${encoded}`
-                    : `https://wa.me/?text=${encoded}`;
-                  window.open(waUrl, '_blank');
-                }}
-                className="w-full flex items-center justify-center gap-2 py-4 rounded-full bg-[#0F766E] hover:bg-[#0D9488] text-white font-extrabold text-sm shadow-md transition-all active:scale-95"
-              >
-                <MessageSquare className="w-4 h-4 fill-white" />
-                <span>Order on WhatsApp at Counter Price (₹{dish.price})</span>
-              </button>
-            )}
+            {(() => {
+              const contact = resolveRestaurantContact(restaurant);
+              if (!restaurant || !contact.hasVerifiedWhatsApp) return null;
+              return (
+                <button
+                  onClick={() => {
+                    const liveUrl = window.location.href;
+                    let msg = `🍽️ *ORDER REQUEST via Menu Maps*\n`;
+                    msg += `━━━━━━━━━━━━━━━━━━━━━\n`;
+                    msg += `📍 *Restaurant:* ${restaurant.name}\n`;
+                    msg += `🍽️ *Dish:* ${dish.name} (₹${dish.price})\n`;
+                    msg += `🔗 *Live Menu Link:* ${liveUrl}\n`;
+                    msg += `━━━━━━━━━━━━━━━━━━━━━\n\n`;
+                    msg += `Hello! I would like to order:\n`;
+                    msg += `• 1x *${dish.name}* (₹${dish.price})\n\n`;
+                    msg += `Please confirm availability & delivery/dine-in timing.\n\n`;
+                    msg += `_Powered by Menu Maps (0% App Markup)_`;
+                    const waUrl = getSafeWhatsAppHref(contact.whatsappDigits, msg);
+                    if (waUrl) window.open(waUrl, '_blank', 'noopener,noreferrer');
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-4 rounded-full bg-[#0F766E] hover:bg-[#0D9488] text-white font-extrabold text-sm shadow-md transition-all active:scale-95 cursor-pointer"
+                >
+                  <MessageSquare className="w-4 h-4 fill-white" />
+                  <span>Order on WhatsApp at Counter Price (₹{dish.price})</span>
+                </button>
+              );
+            })()}
 
             {restaurant && (
               <button
@@ -452,15 +452,19 @@ export const FoodDetail: React.FC<FoodDetailProps> = ({ slug, navigate }) => {
 
             {/* Quick Actions (Call & Directions) */}
             <div className="grid grid-cols-2 gap-3 pt-1">
-              {restaurant?.phone && (
-                <a
-                  href={`tel:${restaurant.phone}`}
-                  className="flex items-center justify-center gap-2 py-2.5 rounded-full bg-white hover:bg-stone-50 border border-[#EFEAE2] text-[#1C1917] font-bold text-xs transition-colors"
-                >
-                  <Phone className="w-3.5 h-3.5 text-[#0F766E]" />
-                  <span>Call Venue</span>
-                </a>
-              )}
+              {(() => {
+                const contact = resolveRestaurantContact(restaurant);
+                if (!contact.callHref) return null;
+                return (
+                  <a
+                    href={contact.callHref}
+                    className="flex items-center justify-center gap-2 py-2.5 rounded-full bg-white hover:bg-stone-50 border border-[#EFEAE2] text-[#1C1917] font-bold text-xs transition-colors"
+                  >
+                    <Phone className="w-3.5 h-3.5 text-[#0F766E]" />
+                    <span>Call {contact.callPhone}</span>
+                  </a>
+                );
+              })()}
 
               {restaurant && (
                 <a

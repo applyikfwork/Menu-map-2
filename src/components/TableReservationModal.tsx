@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, Calendar, Clock, Users, Sparkles, MessageSquare, CheckCircle2, ExternalLink } from 'lucide-react';
 import { Restaurant } from '../types/database';
+import { resolveRestaurantContact, getSafeWhatsAppHref } from '../lib/phoneUtils';
 
 interface TableReservationModalProps {
   restaurant: Restaurant;
@@ -27,20 +28,12 @@ export const TableReservationModal: React.FC<TableReservationModalProps> = ({
 
   if (!isOpen) return null;
 
-  const rawPhone = (restaurant.whatsapp_number || restaurant.phone || '').replace(/\D/g, '');
-  const hasDirectContact = Boolean(rawPhone && rawPhone.length >= 7);
+  const venueContact = resolveRestaurantContact(restaurant);
+  const hasDirectContact = venueContact.hasVerifiedWhatsApp;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (!guestName.trim() || !guestPhone.trim() || !hasDirectContact) return;
-
-    // Target phone/WhatsApp number (handle 10-digit numbers starting with 91 properly)
-    const formattedTarget =
-      rawPhone.length === 10
-        ? `91${rawPhone}`
-        : rawPhone.startsWith('91')
-          ? rawPhone
-          : rawPhone;
 
     const messageLines = [
       `👋 *Hello ${restaurant.name}!*`,
@@ -61,7 +54,8 @@ export const TableReservationModal: React.FC<TableReservationModalProps> = ({
     messageLines.push(``);
     messageLines.push(`Kindly confirm table availability. Thank you!`);
 
-    const waUrl = `https://wa.me/${formattedTarget}?text=${encodeURIComponent(messageLines.join('\n'))}`;
+    const waUrl = getSafeWhatsAppHref(venueContact.whatsappDigits, messageLines.join('\n'));
+    if (!waUrl) return;
     window.open(waUrl, '_blank', 'noopener,noreferrer');
     setSubmitted(true);
   };

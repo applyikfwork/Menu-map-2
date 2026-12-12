@@ -174,7 +174,7 @@ export const EXTRA_ZONE_RESTAURANTS: Restaurant[] = [
     latitude: 28.7029,
     longitude: 77.2285,
     phone: '+91 11 2381 2289',
-    whatsapp_number: '+91 11 2381 2289',
+    whatsapp_number: '',
     cover_image_url: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=1000&auto=format&fit=crop&q=80',
     is_open: true,
     opening_hours: {
@@ -276,7 +276,7 @@ export const EXTRA_ZONE_RESTAURANTS: Restaurant[] = [
     latitude: 28.6315,
     longitude: 77.2198,
     phone: '+91 11 2341 1697',
-    whatsapp_number: '+91 11 2341 1697',
+    whatsapp_number: '',
     cover_image_url: 'https://images.unsplash.com/photo-1550966871-3ed3cdb5ed0c?w=1000&auto=format&fit=crop&q=80',
     is_open: true,
     opening_hours: {
@@ -327,7 +327,7 @@ export const EXTRA_ZONE_RESTAURANTS: Restaurant[] = [
     latitude: 28.6328,
     longitude: 77.2185,
     phone: '+91 11 2332 4403',
-    whatsapp_number: '+91 11 2332 4403',
+    whatsapp_number: '',
     cover_image_url: 'https://images.unsplash.com/photo-1509440159596-0249088772ff?w=1000&auto=format&fit=crop&q=80',
     is_open: true,
     opening_hours: {
@@ -429,7 +429,7 @@ export const EXTRA_ZONE_RESTAURANTS: Restaurant[] = [
     latitude: 28.5535,
     longitude: 77.1939,
     phone: '+91 11 4160 1714',
-    whatsapp_number: '+91 11 4160 1714',
+    whatsapp_number: '',
     cover_image_url: 'https://images.unsplash.com/photo-1543007630-9710e4a00a20?w=1000&auto=format&fit=crop&q=80',
     is_open: true,
     opening_hours: {
@@ -480,7 +480,7 @@ export const EXTRA_ZONE_RESTAURANTS: Restaurant[] = [
     latitude: 28.5285,
     longitude: 77.2192,
     phone: '+91 11 4111 5111',
-    whatsapp_number: '+91 11 4111 5111',
+    whatsapp_number: '',
     cover_image_url: 'https://images.unsplash.com/photo-1555396273-367ea4eb4db5?w=1000&auto=format&fit=crop&q=80',
     is_open: true,
     opening_hours: {

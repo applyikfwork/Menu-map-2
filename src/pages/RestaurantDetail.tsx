@@ -62,6 +62,7 @@ import { WhatsAppOrderDrawer, CartItem } from '../components/WhatsAppOrderDrawer
 import { TableQrScannerModal } from '../components/restaurant/TableQrScannerModal';
 import { updatePageSeo, buildRestaurantSchema, buildRestaurantSeoMeta } from '../lib/seo';
 import { getRestaurantSpokeLinks, findNearestAreaHub } from '../lib/seo/programmaticHubs';
+import { resolveRestaurantContact, getSafeWhatsAppHref } from '../lib/phoneUtils';
 import { useToast } from '../components/Toast';
 import { useDiscovery } from '../context/DiscoveryContext';
 import { useLocationContext } from '../context/LocationContext';
@@ -191,6 +192,8 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
       `${restaurant.name}, ${restaurant.address_line1 || ''}, ${restaurant.city || 'Delhi'}`
     )}`;
   }, [restaurant]);
+
+  const venueContact = useMemo(() => resolveRestaurantContact(restaurant), [restaurant]);
 
   const directionsUrl = useMemo(() => {
     if (!restaurant) return '';
@@ -972,12 +975,16 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             <button
               type="button"
               onClick={() => {
-                const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-                if (rawPhone) {
-                  const phone = rawPhone.replace(/[^0-9]/g, '');
-                  window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`)}`, '_blank', 'noopener,noreferrer');
+                const waHref = getSafeWhatsAppHref(
+                  venueContact.whatsappDigits,
+                  `Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`
+                );
+                if (waHref) {
+                  window.open(waHref, '_blank', 'noopener,noreferrer');
+                } else if (venueContact.isLandlineOnly) {
+                  showToast('Direct WhatsApp ordering is not connected yet (landline only) — use Call or browse the menu below.', 'info');
                 } else {
-                  showToast('Direct counter WhatsApp active for orders below.', 'info');
+                  showToast('Direct WhatsApp ordering is not connected yet — browse the counter menu below.', 'info');
                 }
               }}
               className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white min-h-[46px] px-5 text-sm font-bold flex items-center gap-2 shadow-xs flex-1 sm:flex-initial cursor-pointer"
@@ -1024,9 +1031,9 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             </button>
 
             {/* Call Button */}
-            {restaurant.phone && (
+            {venueContact.callHref && (
               <a
-                href={`tel:${restaurant.phone.replace(/[^0-9+]/g, '')}`}
+                href={venueContact.callHref}
                 className="btn bg-white hover:bg-stone-50 text-[#1C1917] border border-[#EAE5DD] min-h-[46px] px-4 text-sm font-semibold flex items-center gap-2 cursor-pointer"
               >
                 <PhoneCall className="w-4 h-4 text-stone-600" />
@@ -1035,7 +1042,7 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             )}
 
             {/* Reserve Table Modal Trigger */}
-            {(restaurant.whatsapp_number || restaurant.phone) && (
+            {(venueContact.hasVerifiedCall || venueContact.hasVerifiedWhatsApp) && (
               <button
                 type="button"
                 onClick={() => setShowReservationModal(true)}
@@ -1118,16 +1125,15 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                     </p>
                   </div>
 
-                  {activeAnnouncement.action_label && (activeAnnouncement.action_url?.startsWith('http') || restaurant.whatsapp_number || restaurant.phone) && (
+                  {activeAnnouncement.action_label && (activeAnnouncement.action_url?.startsWith('http') || venueContact.hasVerifiedWhatsApp) && (
                     <a
                       href={
                         activeAnnouncement.action_url?.startsWith('http')
                           ? activeAnnouncement.action_url
-                          : (() => {
-                              const digits = (restaurant.whatsapp_number || restaurant.phone || '').replace(/\D/g, '');
-                              const waNum = digits.length === 10 ? `91${digits}` : digits;
-                              return `https://wa.me/${waNum}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am inquiring about your announcement: "${activeAnnouncement.title}" on Menu Maps.`)}`;
-                            })()
+                          : getSafeWhatsAppHref(
+                              venueContact.whatsappDigits,
+                              `Hi ${restaurant.name}, I am inquiring about your announcement: "${activeAnnouncement.title}" on Menu Maps.`
+                            ) || undefined
                       }
                       target="_blank"
                       rel="noopener noreferrer"
@@ -1327,20 +1333,32 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
                           This cafe was recently listed. Our menu team is uploading verified counter rates and dish photos. You can inquire directly with the cafe for today's live menu and specials.
                         </p>
                       </div>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-                          if (rawPhone) {
-                            const phone = rawPhone.replace(/[^0-9]/g, '');
-                            window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your menu on Menu Maps. Could you please share today's menu card and prices?`)}`, '_blank', 'noopener,noreferrer');
-                          }
-                        }}
-                        className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-sm inline-flex items-center gap-2 cursor-pointer"
-                      >
-                        <MessageSquare className="w-4 h-4" />
-                        <span>Ask Counter on WhatsApp</span>
-                      </button>
+                      {venueContact.hasVerifiedWhatsApp ? (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const waHref = getSafeWhatsAppHref(
+                              venueContact.whatsappDigits,
+                              `Hi ${restaurant.name}, I am exploring your menu on Menu Maps. Could you please share today's menu card and prices?`
+                            );
+                            if (waHref) {
+                              window.open(waHref, '_blank', 'noopener,noreferrer');
+                            }
+                          }}
+                          className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-sm inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <MessageSquare className="w-4 h-4" />
+                          <span>Ask Counter on WhatsApp</span>
+                        </button>
+                      ) : venueContact.callHref ? (
+                        <a
+                          href={venueContact.callHref}
+                          className="btn bg-[#0F766E] hover:bg-[#0D9488] text-white text-xs sm:text-sm font-bold px-5 py-3 rounded-2xl shadow-sm inline-flex items-center gap-2 cursor-pointer"
+                        >
+                          <PhoneCall className="w-4 h-4" />
+                          <span>Call Counter ({venueContact.callPhone})</span>
+                        </a>
+                      ) : null}
                     </div>
                   ) : (
                     <div className="bg-white rounded-3xl border border-[#EFEAE2] p-8 text-center my-6">
@@ -1742,6 +1760,38 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
             {restaurant.landmark && (
               <p className="text-xs font-bold text-[#0F766E]">
                 Metro / Landmark: {restaurant.landmark}
+              </p>
+            )}
+
+            {(venueContact.hasVerifiedCall || venueContact.hasVerifiedWhatsApp) ? (
+              <div className="pt-1 space-y-1.5 text-xs text-[#57534E]">
+                {venueContact.callPhone && venueContact.callHref && (
+                  <div className="flex items-center gap-2">
+                    <PhoneCall className="w-3.5 h-3.5 text-stone-500 shrink-0" />
+                    <span className="font-semibold text-stone-600">Phone:</span>
+                    <a href={venueContact.callHref} className="font-bold text-[#1C1917] hover:text-[#0F766E] underline-offset-2 hover:underline">
+                      {venueContact.callPhone}
+                    </a>
+                  </div>
+                )}
+                {venueContact.whatsappPhoneDisplay && (
+                  <div className="flex items-center gap-2">
+                    <MessageSquare className="w-3.5 h-3.5 text-[#0F766E] shrink-0" />
+                    <span className="font-semibold text-stone-600">WhatsApp:</span>
+                    <a
+                      href={getSafeWhatsAppHref(venueContact.whatsappDigits, `Hi ${restaurant.name}, I found your menu on Menu Maps.`) || undefined}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-bold text-[#0F766E] hover:underline underline-offset-2"
+                    >
+                      {venueContact.whatsappPhoneDisplay}
+                    </a>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <p className="text-[11px] font-medium text-stone-400 pt-0.5">
+                Direct phone & WhatsApp pending verification for this listing.
               </p>
             )}
 
@@ -2471,10 +2521,12 @@ export const RestaurantDetail: React.FC<RestaurantDetailProps> = ({ slug, naviga
         <button
           type="button"
           onClick={() => {
-            const rawPhone = restaurant.whatsapp_number || restaurant.phone;
-            if (rawPhone) {
-              const phone = rawPhone.replace(/[^0-9]/g, '');
-              window.open(`https://wa.me/${phone.length === 10 ? `91${phone}` : phone}?text=${encodeURIComponent(`Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`)}`, '_blank', 'noopener,noreferrer');
+            const waHref = getSafeWhatsAppHref(
+              venueContact.whatsappDigits,
+              `Hi ${restaurant.name}, I am exploring your counter menu on Menu Maps.`
+            );
+            if (waHref) {
+              window.open(waHref, '_blank', 'noopener,noreferrer');
             } else {
               setShowOrderDrawer(true);
             }

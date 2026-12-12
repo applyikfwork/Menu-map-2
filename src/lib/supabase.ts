@@ -137,6 +137,25 @@ export function getSupabaseClient(): SupabaseClient | null {
 
 import { enrichRestaurant, enrichMenuItem } from './restaurantEnricher';
 import { getSmartDishImage } from './dishImageRegistry';
+import { isSyntheticPlaceholderPhone, isLandlinePhone } from './phoneUtils';
+
+function sanitizeVenuePhones<T extends { phone?: string | null; whatsapp_number?: string | null }>(venue: T): T {
+  const cleanPhone = venue.phone && !isSyntheticPlaceholderPhone(venue.phone) ? venue.phone : '';
+  const cleanWa =
+    venue.whatsapp_number &&
+    !isSyntheticPlaceholderPhone(venue.whatsapp_number) &&
+    !isLandlinePhone(venue.whatsapp_number)
+      ? venue.whatsapp_number
+      : '';
+  if (cleanPhone === (venue.phone ?? '') && cleanWa === (venue.whatsapp_number ?? '')) {
+    return venue;
+  }
+  return {
+    ...venue,
+    phone: cleanPhone,
+    whatsapp_number: cleanWa,
+  };
+}
 
 // ----------------------------------------------------------------------------
 // Local Storage Persistence Engine (Full-fidelity fallback & instant cache)
@@ -246,12 +265,12 @@ function loadTable<T>(table: string): T[] {
       }));
       if (Array.isArray(localSaved) && localSaved.length > 0) {
         const localMap = new Map<string, any>(localSaved.map((r: any) => [r.id, r]));
-        const merged = seeded.map((sr) => (localMap.has(sr.id) ? { ...sr, ...localMap.get(sr.id) } : sr));
+        const merged = seeded.map((sr) => (localMap.has(sr.id) ? sanitizeVenuePhones({ ...sr, ...localMap.get(sr.id) }) : sr));
         const seededIdSet = new Set(seeded.map((s) => s.id));
-        const customCafes = localSaved.filter((r: any) => r && !seededIdSet.has(r.id));
+        const customCafes = localSaved.filter((r: any) => r && !seededIdSet.has(r.id)).map((r: any) => sanitizeVenuePhones(r));
         return [...customCafes, ...merged] as T[];
       }
-      return seeded as T[];
+      return seeded.map((r) => sanitizeVenuePhones(r)) as T[];
     }
 
     if (table === 'menu_items') {
@@ -638,7 +657,7 @@ export const api = {
       saveStoredMapDoneIds(Array.from(doneIds));
     }
 
-    return result.map((r) => enrichRestaurant(r));
+    return result.map((r) => enrichRestaurant(sanitizeVenuePhones(r)));
     })().finally(() => {
       inflightRestaurants.delete(key);
     });
@@ -734,8 +753,13 @@ export const api = {
       country: restaurant.country || 'India',
       latitude: Number(restaurant.latitude) || 28.6139,
       longitude: Number(restaurant.longitude) || 77.2090,
-      phone: restaurant.phone || '',
-      whatsapp_number: restaurant.whatsapp_number || '',
+      phone: restaurant.phone && !isSyntheticPlaceholderPhone(restaurant.phone) ? restaurant.phone : '',
+      whatsapp_number:
+        restaurant.whatsapp_number &&
+        !isSyntheticPlaceholderPhone(restaurant.whatsapp_number) &&
+        !isLandlinePhone(restaurant.whatsapp_number)
+          ? restaurant.whatsapp_number
+          : '',
       email: restaurant.email || '',
       website_url: restaurant.website_url || '',
       social_instagram: restaurant.social_instagram || '',
@@ -792,6 +816,20 @@ export const api = {
         const { error } = await supabase.from('restaurants').upsert(record);
         if (error) {
           console.warn('Supabase upsert restaurant error:', error.message);
+          // Retry without optional newer columns if the remote table schema lags behind
+          const {
+            menu_pages: _mp,
+            map_profile_done: _mpd,
+            wifi_available: _wa,
+            plug_points_available: _ppa,
+            ...legacyRecord
+          } = record as Restaurant & Record<string, unknown>;
+          const { error: retryErr } = await supabase.from('restaurants').upsert(legacyRecord);
+          if (retryErr) {
+            console.warn('Supabase legacy upsert restaurant fallback failed:', retryErr.message);
+          } else {
+            console.log('Saved restaurant to Supabase (legacy column fallback):', record.name);
+          }
         } else {
           console.log('Saved restaurant to Supabase cloud database:', record.name);
         }
@@ -1845,14 +1883,28 @@ export const api = {
             (r.address_line1 && r.address_line1.toLowerCase().includes(areaName.toLowerCase())))
       );
 
-      if (rest && c.googleMapsUrl && !rest.google_maps_url) {
-        // Enrich existing restaurant with newly supplied Google Map Profile
-        const updated = await this.updateRestaurant(rest.id, {
-          google_maps_url: c.googleMapsUrl,
-          google_maps_place_id: c.googleMapsPlaceId || rest.google_maps_place_id,
-          map_profile_done: true,
-        });
-        if (updated) rest = updated;
+      if (rest) {
+        const patch: Partial<Restaurant> = {};
+        if (c.googleMapsUrl && !rest.google_maps_url) {
+          patch.google_maps_url = c.googleMapsUrl;
+          patch.google_maps_place_id = c.googleMapsPlaceId || rest.google_maps_place_id;
+          patch.map_profile_done = true;
+        }
+        if (c.phone && !isSyntheticPlaceholderPhone(c.phone) && (!rest.phone || isSyntheticPlaceholderPhone(rest.phone))) {
+          patch.phone = c.phone;
+        }
+        if (
+          c.whatsappNumber &&
+          !isSyntheticPlaceholderPhone(c.whatsappNumber) &&
+          !isLandlinePhone(c.whatsappNumber) &&
+          (!rest.whatsapp_number || isSyntheticPlaceholderPhone(rest.whatsapp_number) || isLandlinePhone(rest.whatsapp_number))
+        ) {
+          patch.whatsapp_number = c.whatsappNumber;
+        }
+        if (Object.keys(patch).length > 0) {
+          const updated = await this.updateRestaurant(rest.id, patch);
+          if (updated) rest = updated;
+        }
       }
 
       if (!rest) {

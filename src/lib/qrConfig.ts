@@ -4,6 +4,7 @@
  * Syncs with Supabase (`site_settings` keyed by `qr_config_<restaurantId>`) + localStorage cache
  */
 import { getSupabaseClient } from './supabase';
+import { isSyntheticPlaceholderPhone } from './phoneUtils';
 
 export interface RestaurantQrConfig {
   wifiSsid: string;
@@ -34,11 +35,13 @@ export function getRestaurantQrConfig(
     const raw = localStorage.getItem(`${STORAGE_PREFIX}${restaurantId}`);
     if (raw) {
       const parsed = JSON.parse(raw);
+      const cleanDefault = defaultPhone && !isSyntheticPlaceholderPhone(defaultPhone) ? defaultPhone : '';
+      const storedBuzzer = parsed.buzzerPhone && !isSyntheticPlaceholderPhone(parsed.buzzerPhone) ? parsed.buzzerPhone : '';
       return {
         wifiSsid: parsed.wifiSsid || '',
         wifiPassword: parsed.wifiPassword || '',
         showWifiOnStandee: parsed.showWifiOnStandee !== false,
-        buzzerPhone: parsed.buzzerPhone || defaultPhone || '',
+        buzzerPhone: storedBuzzer || cleanDefault,
         enabledPerks:
           Array.isArray(parsed.enabledPerks) && parsed.enabledPerks.length > 0
             ? parsed.enabledPerks
@@ -51,11 +54,12 @@ export function getRestaurantQrConfig(
     console.warn('Failed to load QR config from storage:', err);
   }
 
+  const cleanDefault = defaultPhone && !isSyntheticPlaceholderPhone(defaultPhone) ? defaultPhone : '';
   return {
     wifiSsid: '',
     wifiPassword: '',
     showWifiOnStandee: true,
-    buzzerPhone: defaultPhone || '',
+    buzzerPhone: cleanDefault,
     enabledPerks: DEFAULT_PERK_IDS,
     customPerkNote: 'Valid on direct WhatsApp counter orders',
     tableCount: 20,

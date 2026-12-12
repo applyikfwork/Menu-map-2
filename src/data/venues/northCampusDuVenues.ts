@@ -31,7 +31,7 @@ export const NORTH_CAMPUS_DU_RESTAURANTS: Restaurant[] = [
     "latitude": 28.6975,
     "longitude": 77.2045,
     "phone": "+91 11 4702 1733",
-    "whatsapp_number": "+911147021733",
+    "whatsapp_number": "",
     "cover_image_url": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1000&auto=format&fit=crop&q=80",
     "is_open": true,
     "opening_hours": {
@@ -622,7 +622,7 @@ export const NORTH_CAMPUS_DU_RESTAURANTS: Restaurant[] = [
     "latitude": 28.6974,
     "longitude": 77.2045,
     "phone": "+91 11 4709 2921",
-    "whatsapp_number": "+911147092921",
+    "whatsapp_number": "",
     "cover_image_url": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1000&auto=format&fit=crop&q=80",
     "is_open": true,
     "opening_hours": {
@@ -1315,7 +1315,7 @@ export const NORTH_CAMPUS_DU_RESTAURANTS: Restaurant[] = [
     "latitude": 28.6815,
     "longitude": 77.2062,
     "phone": "+91 11 2385 8435",
-    "whatsapp_number": "+911123858435",
+    "whatsapp_number": "",
     "cover_image_url": "https://images.unsplash.com/photo-1554118811-1e0d58224f24?w=1000&auto=format&fit=crop&q=80",
     "is_open": true,
     "opening_hours": {
